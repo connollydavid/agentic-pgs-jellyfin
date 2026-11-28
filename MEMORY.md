@@ -93,4 +93,20 @@
   background. Personas drafted by operator delegation (Noor, Theo, Sable),
   open to revision. Commit-gate lesson: task anchors must be each heading's
   own slug; short invented anchors are refused as anchor-divergence.
+- 2026-11-28 — Goal-loop feature findings while driving plan/0002. (1) The
+  ffmpeg build died once from an unbounded `make -j` (unlimited jobs exhausted
+  the process table; the earlier commit's "fork failed" error had the same
+  cause); relaunched bounded at `-j8` on this 8-core machine. The configure
+  output confirms the fork's OCR path builds here: vf_ocr, subtitle_ocr.c,
+  subtitle_render.c, sup demuxer and muxer, GPL. (2) The canonical worktree
+  convention is `software/<name>/main` regardless of the upstream branch name,
+  so the spike script's default path was fixed. (3) A substantive skip receipt
+  needs `--reason call/NNNN`; wrote call/0002 (consumed components release in
+  their upstreams) and recorded both release lanes as skips citing it; the
+  integration decisions task now points at call/0003, owed after the spike.
+  (4) Filed connollydavid/host-lifecycle#49: the goal feature's PLAN.md row
+  check reads the host root, but the template seeds the index at
+  plan/PLAN.md, so the row check reports MISSING on every conformant project.
+  Untouched here (instruct, don't patch); the frontier, purpose, and position
+  lines all work.
 
