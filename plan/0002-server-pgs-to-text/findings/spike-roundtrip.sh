@@ -47,11 +47,18 @@ echo "== bitmap to text (ocr) =="
     echo "bitmap-to-text failed; captured above" >&2; exit 1; }
 
 echo "== compare recovered text =="
-strip_timings() {
-    sed -n 's/^[0-9][0-9]:[0-9][0-9]:[0-9][0-9].*//p' "$1" | sed '/^$/d' > "$2"
+# The words are the assertion. Drop cue numbers, timing lines, and ASS
+# override tags, then compare.  (A bare `sed -n 's///p'` strip is vacuous:
+# with -n it emits only substituted lines, so both sides come out empty and
+# the diff can never fail.  Found by plan/0003's matrix runner.)
+strip_to_words() {
+    grep -vE '^[0-9]+$' "$1" \
+        | grep -vE '^[0-9][0-9]:' \
+        | sed 's/{\\[^}]*}//g' \
+        | grep -vE '^[[:space:]]*$'
 }
-strip_timings "$workdir/source.srt" "$workdir/source.text"
-strip_timings "$workdir/roundtrip.srt" "$workdir/roundtrip.text"
+strip_to_words "$workdir/source.srt" > "$workdir/source.text"
+strip_to_words "$workdir/roundtrip.srt" > "$workdir/roundtrip.text"
 if diff -u "$workdir/source.text" "$workdir/roundtrip.text"; then
     echo "round trip clean"
 else

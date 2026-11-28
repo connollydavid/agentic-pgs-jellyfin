@@ -4,14 +4,15 @@
 
 ## Why
 
-The POC (plan/0002) proved one conversion end to end: PGS → OCR text →
-WebVTT → AVPlayer's native picker, attested on the household's Apple TV. The
+The POC (plan/0002) proved one conversion end to end: PGS became OCR text,
+then WebVTT, then AVPlayer's native picker, attested on the household's
+Apple TV. The
 POC also surfaced the three gaps this milestone closes:
 
 1. **The matrix is wider than what the POC exercised.** The fork's conversion
    surface (libass render, Tesseract OCR, palette infrastructure) was proven
    on PGS alone. FFmpeg decodes a dozen subtitle codecs; every bitmap one
-   that reaches a client today forces burn-in — the most expensive transcode.
+   that reaches a client today forces burn-in, the most expensive transcode.
 2. **The negotiation trusts declared profiles, which lie by omission.**
    SwiftFin 1.7.1 declares `pgssub/Encode` alongside `vtt/Hls` and sends
    `SubtitleStreamIndex: -1`, selecting client-side after PlaybackInfo. The
@@ -19,12 +20,12 @@ POC also surfaced the three gaps this milestone closes:
    the POC needed a manual mask to close the gap. Detection must derive what
    the client can actually render, not parrot what it declares.
 3. **The converted VTT is not yet faithful.** The fork leaks `{\an2}` ASS
-   position tags into SRT and stretches cue ends to the next event —
+   position tags into SRT and stretches cue ends to the next event;
    tolerable in the POC, not the 100% picture.
 
 The bar, operationally: **every subtitle codec Jellyfin can serve reaches an
 AVPlayer client (Theo's App Store SwiftFin) as WebVTT through the HLS
-rendition path or as embedded text — never burn-in, never dropped** — with
+rendition path or as embedded text: never burn-in, never dropped**, with
 the server deriving that delivery from detected client capability.
 
 Serves [Theo](../../cast/theo.md) (pick any track, it looks like every other
@@ -36,12 +37,11 @@ dispositioned, nothing special-cased per client by hand), and
 
 Written as the tasks produce them; each is evidence for its receipt.
 
-- `findings/codec-census.md` — the matrix: every decodable subtitle codec,
-  its class (native text / bitmap-convertible / not convertible), and its
-  disposition.
-- `findings/client-detection.md` — the detection design: signals, trust
+- `findings/codec-census.md`: the matrix, every decodable subtitle codec
+  with its class and its delivery disposition.
+- `findings/client-detection.md`: the detection design, the signals, trust
   model, the per-client policy table; feeds `call/0004`.
-- `findings/device-matrix-proof.md` — the Apple TV attestation across the
+- `findings/device-matrix-proof.md`: the Apple TV attestation across the
   matrix.
 
 ## Build sequence
@@ -55,7 +55,7 @@ Enumerate every subtitle codec the fork decodes (`ffmpeg -codecs`, decoder
 list at the pinned fork build); classify each as native-text,
 bitmap-convertible, or not-convertible; state the delivery disposition per
 class. The script fails unless every decodable subtitle codec appears with a
-disposition — this task defines what "100%" means operationally.
+disposition; this task defines what "100%" means operationally.
 
 ### Prove fork round trips per format {#prove-fork-round-trips-per-format}
 
@@ -66,7 +66,7 @@ disposition — this task defines what "100%" means operationally.
 For every bitmap-convertible format from the census: a fixture, a conversion
 through the fork's ffmpeg, an assertion that text comes back clean. Extends
 the POC's spike round trip into a matrix runner. A format that cannot round
-trip comes out of the census as not-convertible — the census and this task
+trip comes out of the census as not-convertible; the census and this task
 must agree.
 
 ### Design the client detection {#design-the-client-detection}

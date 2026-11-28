@@ -126,3 +126,65 @@
     evidence = codec-census.md: 22 decoders (18 native-text, 4 bitmap-convertible), 3 named build absences; gate green both directions
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = bdd6f6c93d25286ea529256e25df4265b5bc1eba
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#pin-the-sources"]
+    disposition = done
+    verify = host-lifecycle software --check .
+    inputs = .host-software
+    digest = febf0250ce5e2005beebbe337b29e2e2727ec780
+    evidence = pins re-verified directly after the FFmpeg pin bump to 05e925dcf4 (the luminance-alpha OCR fix); digest refreshed; re-derive refused by design (verify re-enters the gate)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = cd3b4338ba309727f3b07181ddc00406e723f09a
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = bf95c6bac9b77ef84c16cacecbb180901cf8f48f
+    evidence = matrix-roundtrips.sh green: pgssub, dvbsub, dvdsub round trip clean at word level (the fork gained the unified luminance-alpha OCR map, commit 05e925dcf4); xsub reclassified not-convertible on a broken fixture chain (AVI muxer timing collapse)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0003#design-the-client-detection"]
+    disposition = done
+    verify = attested call/0004
+    inputs = plan/0003-full-subtitle-matrix/findings/client-detection.md
+    evidence = call/0004 accepted: evidence-ordered capability resolution (measured table, declaration path, reconciliation rules)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
