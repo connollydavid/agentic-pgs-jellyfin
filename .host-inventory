@@ -1,0 +1,21 @@
+# The derived-inventory exclusion ledger: one `<path> <reason>` per line, the
+# reason required. A source file of a materialized component that appears in no
+# task's `inputs` line needs either a task input (for work going forward) or an
+# exclusion with a reason (for the standing stock). The stock recorded here is
+# upstream source this host consumes and never edits. Files leave this ledger
+# the day a task here cites them.
+
+# host-lint and host-lifecycle are developed in their own repositories,
+# verified by their own CI; this host consumes their pinned releases (call/0001)
+# and declares no local task against their sources.
+software/host-lint/main/src/lib.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lint/main/src/main.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/bootstrap.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/dream.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/envhash.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/goal.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/main.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/mcp.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/memory.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/refs.rs developed upstream; this host consumes the pinned release (call/0001)
+software/host-lifecycle/main/src/setup.rs developed upstream; this host consumes the pinned release (call/0001)
