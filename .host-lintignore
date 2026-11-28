@@ -1,0 +1,17 @@
+# Paths excluded from the naming and prose audits: the record layer and the
+# tool-written ledgers, never reworded (AGENTS.md, "excluded, not bypassed").
+
+# The append-only record: MEMORY.md is frozen history. Excluded by
+# construction; named here as the record-layer declaration.
+MEMORY.md
+
+# Tool-written receipt ledgers (phase, operational, task): append-only claims
+# whose evidence lines quote genuine versions and measurements.
+.host-receipts
+.host-lifecycle-receipts
+.host-task-receipts
+
+# Generated mdBook output (book writes mdBook/; both are gitignored, and
+# --all walks the filesystem, so name them).
+book.toml
+mdBook/
