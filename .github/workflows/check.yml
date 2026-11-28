@@ -30,7 +30,7 @@ jobs:
       - name: Build the tool
         if: hashFiles('.host-software') != ''
         run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
-      - name: Install the re-deriver (the components declare kani: rungs)
+      - name: Install the re-deriver (the components declare kani rungs)
         if: hashFiles('.host-software') != ''
         run: cargo install --git https://github.com/connollydavid/host-prove
       - name: Materialize the software (the scans walk the materialized sources)
