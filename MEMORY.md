@@ -64,3 +64,15 @@
   connollydavid/host-lifecycle#48 with the reproduction; the verify receipt
   stands re-opened until the door template is fixed, and the doors stay
   untouched. The reference Check lane runs on every push from here on.
+- 2026-11-28 — The check lane's runner state: L adapted the reference lane
+  (init the host-template submodule so the receipt gate can read the
+  manifest at the adopted revision; install host-prove, whose absence is
+  the gate's re-deriver requirement) and caught L's own yaml mistake (an
+  interior colon in a step name rejected the whole file). The lane now runs
+  its full verdict on the runner and is red on exactly one cause: the verify
+  receipt's recheck fails on the door dead pointers (host-lifecycle#48).
+  The `receipt --record` command refuses a `ci` phase — the manifest owns
+  the phase names — so the red-lane state lives here: run
+  https://github.com/connollydavid/agentic-pgs-jellyfin/actions/runs/46181988983
+  and its successor carry that single cause; the lane greens when upstream
+  fixes the door template and the template pin is bumped.

@@ -51,3 +51,9 @@
     reason = consumer host: releases none of its own components; tool binary is the upstream release (call/0001)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "verify"]
+    disposition = done
+    evidence = sweep at 45e8d85: validate plan/call ok; book --check ok; refs --check clean; prose clean; reconcile clean; hook tell test blocked (exit 1); software --check green
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
