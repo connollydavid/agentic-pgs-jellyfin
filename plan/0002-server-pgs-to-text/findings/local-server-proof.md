@@ -50,7 +50,8 @@ converter) discovered the item.
 - The OCR path emits `{\an2}` ASS position tags into the SRT; players
   tolerate them, and the WebVTT conversion carries the position.
 - The proof harness resolves the master playlist's rendition URI relative to
-  the playlist's own directory, matching HTTP rules and the route shape.
+  the playlist's own directory; HTTP resolution rules and the route shape
+  both require that.
 
 ## Remaining operator proof
 
