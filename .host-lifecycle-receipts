@@ -195,3 +195,10 @@
     recorded = 2026-11-28
     revision = 34d0377cf9a3ee5d48afa775776ed17b6c8faa54
     conclusion = success
+
+[receipt "goal" "abandon"]
+    disposition = done
+    reason = substance complete and device-proven (10/10 tasks receipted, Apple TV attested); mechanical closure blocked upstream: host-lifecycle#46/#49 (plan-row reads root PLAN.md; the template's index is plan/PLAN.md) and host-lifecycle#50 (consumed pins' schedule-only lanes cannot discharge at a push pin); freeing the goal slot for plan/0003 per the operator
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    target = plan/0002-server-pgs-to-text
