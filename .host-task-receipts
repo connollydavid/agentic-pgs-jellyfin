@@ -66,3 +66,18 @@
     evidence = api suite 7/7 green (worktree f85d7fb)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0002#prove-it-on-an-apple-tv"]
+    disposition = done
+    verify = attested operator
+    inputs = plan/0002-server-pgs-to-text/findings/e2e-apple-tv-checklist.md
+    evidence = operator attested: Apple TV (Swiftfin tvOS 1.7.1, AVPlayer) rendered the converted text subtitles live, session logs at findings/local-server-proof.md
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#draft-the-upstream-posture"]
+    disposition = done
+    verify = attested operator
+    evidence = findings/upstream-posture.md; PR unit = the exported patch series
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
