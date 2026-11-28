@@ -187,3 +187,11 @@
     recorded = 2026-11-28
     revision = e43bfd7e9d2997c769906897d58dddd072e703c4
     conclusion = success
+
+[receipt "ci" "host/check"]
+    disposition = done
+    evidence = https://github.com/connollydavid/agentic-pgs-jellyfin/actions/runs/46191264651
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 34d0377cf9a3ee5d48afa775776ed17b6c8faa54
+    conclusion = success
