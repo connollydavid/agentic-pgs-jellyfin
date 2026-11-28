@@ -109,4 +109,24 @@
   plan/PLAN.md, so the row check reports MISSING on every conformant project.
   Untouched here (instruct, don't patch); the frontier, purpose, and position
   lines all work.
+- 2026-11-28 — The server implementation written in the jellyfin
+  `pgs-to-text` branch worktree (a parallel worktree declared in
+  .host-software, so the canonical main worktree stays at its pin and
+  software --check stays green). Model: MediaOptions.EnableImageSubtitle-
+  Conversion + EncodingOptions.SubtitleConverterPath (empty = off); the
+  StreamBuilder flag threads into GetSubtitleProfile/GetExternalSubtitle-
+  Profile where a PGS stream may now resolve to the client's declared text
+  acceptance (vtt/Hls or srt/External) instead of burn-in. API: MediaInfoHelper
+  sets the flag from config; DynamicHlsHelper advertises PGS streams as HLS
+  renditions via an internal ShouldIncludeSubtitleRendition predicate.
+  Encoding: SubtitleEncoder dispatches PGS to the sidecar converter with the
+  shared cache idioms, parameterizes the process runner for the converter
+  binary, and degrades to raw delivery on failure. Tests: a StreamBuilder
+  theory over SwiftFin's profile shape (model suite: 764/764 green) and
+  encoder tests (raw passthrough, missing-converter fallback, scripted fake
+  converter). SDK note: jellyfin master wants dotnet 10 (global.json), not 9;
+  installed via the dotnet-install script. Jellyfin gotchas hit: GetEncoding-
+  Options is an extension in MediaBrowser.Common.Configuration; IPathManager
+  lives in MediaBrowser.Controller.IO; xUnit1051 wants TestContext.Current.
+  CancellationToken in tests.
 
