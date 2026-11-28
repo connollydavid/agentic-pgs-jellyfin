@@ -213,6 +213,7 @@ The findings folder answers these as they close; each is tied to a task.
 
 - depends: #advertise-converted-tracks
 - verify: attested operator
+- inputs: plan/0002-server-pgs-to-text/findings/e2e-apple-tv-checklist.md
 
 ### Draft the upstream posture {#draft-the-upstream-posture}
 
