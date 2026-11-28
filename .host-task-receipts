@@ -188,3 +188,12 @@
     evidence = call/0004 accepted: evidence-ordered capability resolution (measured table, declaration path, reconciliation rules)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0003#implement-the-client-detection"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
+    inputs = software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna/ClientTextCapability.cs
+    digest = 8d32f468ecb31c03f895833b0f48c489c3d6a43b
+    evidence = f55a0c16a7: ClientTextCapability resolver (measured table + declaration fallback), MediaOptions carries client identity, StreamBuilder synthesizes the HLS text delivery for measured clients without text profiles; suites green (model 781, encoding 114, api 195)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28

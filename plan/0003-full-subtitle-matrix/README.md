@@ -85,8 +85,8 @@ per-client policy table that turns detection into delivery. Recorded as
 ### Implement the client detection {#implement-the-client-detection}
 
 - depends: #design-the-client-detection
-- verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientDetection
-- inputs: software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna
+- verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
+- inputs: software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna/ClientTextCapability.cs
 
 Client capability resolution on the `pgs-to-text` branch: reconcile the
 declared profile with client identity and version into the policy table's

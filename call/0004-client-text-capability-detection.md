@@ -64,10 +64,13 @@ path it has not evidenced.
 [call/0003](0003-sidecar-subtitle-converter.md) (converter configured,
 client accepts text, stream is a bitmap format the census marks
 convertible) keeps its shape; "client accepts text" now means *evidence
-under this decision* rather than *declared profile*. The rendition
-advertisement and the raw-delivery mask ride the same evidence, so the
-PlaybackInfo response, the master playlist, and the transcode command
-all state one consistent story.
+under this decision* rather than *declared profile*. The raw-delivery
+mask applies under the same evidence. The master playlist's rendition
+advertisement is downstream of the negotiation: the request it serves
+carries no DeviceProfile to re-derive evidence from, so the playlist
+advertises converted renditions whenever the conversion policy is on
+(the negotiation already gated the delivery that led there), keeping
+PlaybackInfo, the manifest, and the transcode command on one story.
 
 **Off by default.** The whole path still gates on the sidecar converter
 being configured; with the field empty, behaviour is exactly today's.
