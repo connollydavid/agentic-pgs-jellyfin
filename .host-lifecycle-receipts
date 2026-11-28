@@ -107,3 +107,83 @@
     evidence = 1 item(s) realized for jellyfin at pin 51a3e2d462f9 (reference)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "ci" "software/jellyfin/main/ci-tests"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/45894096758
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/ci-format"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/45894096826
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/ci-codeql-analysis"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/45894096803
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/pull-request-conflict"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/45894096752
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/commands"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/46177192218
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/issue-template-check"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/46096020643
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/issue-stale"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/46093953979
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/jellyfin/main/pull-request-stale"]
+    disposition = done
+    evidence = https://github.com/jellyfin/jellyfin/actions/runs/46089407135
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+    conclusion = success
+
+[receipt "ci" "software/host-lint/main/ci"]
+    disposition = done
+    evidence = https://github.com/connollydavid/host-lint/actions/runs/40886448815
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = db4a0d2026596ac21c3e089bf11d3738fb2d3b78
+    conclusion = success
+
+[receipt "ci" "software/host-lifecycle/main/ci"]
+    disposition = done
+    evidence = https://github.com/connollydavid/host-lifecycle/actions/runs/45903081538
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = e43bfd7e9d2997c769906897d58dddd072e703c4
+    conclusion = success
