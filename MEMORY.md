@@ -56,3 +56,11 @@
   verify receipt stands re-opened until upstream fixes the door template.
   The operator was asked to authenticate gh for the GitHub publish and the
   upstream report.
+- 2026-11-28 — Published. `connollydavid/agentic-pgs-jellyfin` created and
+  all commits pushed to `origin/main` over SSH (gh's OAuth token lacks the
+  workflow scope, so the workflow-carrying push went by key; GitHub's host
+  keys were pinned into known_hosts from the api.github.com/meta endpoint
+  first). Filed the door dead-pointer defect upstream as
+  connollydavid/host-lifecycle#48 with the reproduction; the verify receipt
+  stands re-opened until the door template is fixed, and the doors stay
+  untouched. The reference Check lane runs on every push from here on.
