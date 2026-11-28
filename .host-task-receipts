@@ -39,3 +39,30 @@
     evidence = call/0003 accepted
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0002#widen-negotiation-for-convertible-bitmap-streams"]
+    disposition = done
+    verify = dotnet test tests/Jellyfin.Model.Tests --filter StreamBuilder
+    inputs = plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
+    digest = 889aa9695a343c2d31329e213ea57055470890ca
+    evidence = model suite 764/764 green (worktree f85d7fb)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#add-the-ocr-conversion-service"]
+    disposition = done
+    verify = dotnet test tests/Jellyfin.MediaEncoding.Tests --filter SubtitleEncoder
+    inputs = plan/0002-server-pgs-to-text/findings/converter-contract.md
+    digest = 8fa9fe839c66720b11fa45445860833d29b8a048
+    evidence = encoding suite 114/114 green (worktree f85d7fb)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#advertise-converted-tracks"]
+    disposition = done
+    verify = dotnet test tests/Jellyfin.Api.Tests --filter DynamicHls
+    inputs = plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
+    digest = 889aa9695a343c2d31329e213ea57055470890ca
+    evidence = api suite 7/7 green (worktree f85d7fb)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28

@@ -101,3 +101,9 @@
     reason = call/0002
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "materialize" "jellyfin"]
+    disposition = done
+    evidence = 1 item(s) realized for jellyfin at pin 51a3e2d462f9 (reference)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
