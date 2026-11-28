@@ -1,0 +1,53 @@
+[receipt "materialize" "host-lint"]
+    disposition = done
+    evidence = 2 item(s) realized for host-lint at pin db4a0d202659 (reference)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "materialize" "host-lifecycle"]
+    disposition = done
+    evidence = 2 item(s) realized for host-lifecycle at pin e43bfd7e9d29 (reference)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "classify"]
+    disposition = done
+    evidence = case c: the stamp is present (baseline 7ef379e, upgrade lists 0 pending)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "embed" "host-lint"]
+    disposition = done
+    evidence = pin db4a0d2 materialized as software/host-lint/main
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "embed" "host-lifecycle"]
+    disposition = done
+    evidence = pin e43bfd7 materialized as software/host-lifecycle/main
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "remap"]
+    disposition = skip
+    reason = fresh project: no ordinal-named files exist; the naming audit starts clean
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "publish"]
+    disposition = skip
+    reason = no authored site yet; book runs once the rooms carry pages
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "release" "host-lint"]
+    disposition = skip
+    reason = consumer host: releases none of its own components; gate binary is the upstream release (call/0001)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "release" "host-lifecycle"]
+    disposition = skip
+    reason = consumer host: releases none of its own components; tool binary is the upstream release (call/0001)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
