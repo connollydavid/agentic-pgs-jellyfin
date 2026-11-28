@@ -8,7 +8,7 @@
 set -eu
 
 host_root=$(cd "$(dirname "$0")/../../.." && pwd)
-ffmpeg_bin=${SUBTITLE_CONVERT_FFMPEG:-"$host_root/software/FFmpeg/pgs7-8.1/ffmpeg"}
+ffmpeg_bin=${SUBTITLE_CONVERT_FFMPEG:-"$host_root/software/FFmpeg/main/ffmpeg"}
 
 if [ ! -x "$ffmpeg_bin" ]; then
     echo "converter not found at $ffmpeg_bin" >&2
