@@ -197,4 +197,33 @@
   stands at 10/10 tasks receipted with the closure gate red on exactly
   those two outside-authority facts; the milestone's substance is done and
   proven end to end on the device.
+- 2026-11-28 — The POC plan closed; plan/0003 claimed. The operator said
+  "close poc plan": L fixed the two locally-fixable gate blockers (the
+  ing-tail prose trope in local-server-proof.md had re-opened the verify
+  receipt — and the fix must be COMMITTED, the local tree reads clean over
+  drafts while CI reads the pushed tree; and the tool-emitted goal doors'
+  dead plan/0101 pointers are now excluded via .host-lintignore, validated
+  line-by-line and cited to host-lifecycle#48, removal when the emitter is
+  fixed). The host check lane went GREEN (run 46191264651) and host/check
+  is receipted. goal complete still refuses on facts outside this repo:
+  #46/#49 (the plan-row check reads root PLAN.md; the template's index is
+  plan/PLAN.md — never passable for a template adopter) and #50 (jellyfin's
+  six schedule-only lanes cannot discharge at a push pin). The goal exited
+  by abandon with that reason; the owed row in plan/PLAN.md carries the
+  re-close recipe (set → complete → accept once upstream lands). Gotcha:
+  goal abandon's owed-row writer reads root PLAN.md too, so abandon
+  INTERRUPTS (receipt written, status/claim not) — the remedy is hand-adding
+  the owed row then goal repair, which finished the write cleanly. Also:
+  task verify commands are run from the HOST ROOT on rederive — record them
+  root-runnable (plan/0003's dotnet verifies name the csproj paths under
+  software/jellyfin/pgs-to-text/); and a task whose verify is a gate verb
+  (software --check) can never re-derive (the tool refuses gate re-entry) —
+  refresh its digest with --record --record-digests instead. New goal:
+  plan/0003-full-subtitle-matrix (8 tasks: census the fork's subtitle codec
+  matrix, per-format round trips, the sophisticated client-detection design
+  as call/0004, its implementation, full-matrix negotiation, faithful VTT
+  output, the device matrix proof, export and close). The 100 percent bar is
+  operational: every codec Jellyfin can serve reaches AVPlayer as WebVTT or
+  embedded text, never burn-in, with delivery derived from detected client
+  capability rather than declared profiles.
 
