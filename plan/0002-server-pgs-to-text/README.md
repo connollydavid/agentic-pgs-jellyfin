@@ -187,7 +187,7 @@ The findings folder answers these as they close; each is tied to a task.
 - depends: #build-the-fork-and-prove-the-round-trip
 - depends: #capture-the-client-contract
 - depends: #map-the-negotiation-path
-- verify: attested call/0002
+- verify: attested call/0003
 - inputs: plan/0002-server-pgs-to-text/findings/converter-contract.md
 
 ### Widen negotiation for convertible bitmap streams {#widen-negotiation-for-convertible-bitmap-streams}
