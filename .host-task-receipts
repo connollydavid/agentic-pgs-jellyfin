@@ -81,3 +81,39 @@
     evidence = findings/upstream-posture.md; PR unit = the exported patch series
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = d4064c3e64c457d0755adb7c40c28177735a9fe1
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = d4064c3e64c457d0755adb7c40c28177735a9fe1
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = d4064c3e64c457d0755adb7c40c28177735a9fe1
+    evidence = re-derived 2026-11-28
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "plan/0002#pin-the-sources"]
+    disposition = done
+    verify = host-lifecycle software --check .
+    inputs = .host-software
+    digest = 71b588c084c92f3f26aea9b24f22b7ad0a0a630c
+    evidence = pins re-verified directly: jellyfin at 51a3e2d, FFmpeg at a7ffc46c, materialized and at pin; digest refreshed after .host-software changed; re-derive refused by design (verify re-enters the gate)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28

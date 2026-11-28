@@ -15,3 +15,14 @@ MEMORY.md
 # --all walks the filesystem, so name them).
 book.toml
 mdBook/
+
+# The harness doors are tool-EMITTED (host-lifecycle install), guarded for
+# drift by `install --check`, not authored here. The emitter hardcodes the
+# development host's register in the goal door's description (upstream defect
+# connollydavid/host-lifecycle#48), a dead plan/0101 pointer in every
+# adopter's tree. Exclude the two copies from the reference sweep until the
+# emitter is fixed upstream; then bump the pin, re-run install, and delete
+# this exclusion. Validated line-by-line: the only reference defect in either
+# copy is the plan/0101 token at line 2.
+.claude/commands/host-goal.md
+.opencode/commands/host-goal.md
