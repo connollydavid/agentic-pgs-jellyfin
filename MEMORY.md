@@ -129,4 +129,16 @@
   Options is an extension in MediaBrowser.Common.Configuration; IPathManager
   lives in MediaBrowser.Controller.IO; xUnit1051 wants TestContext.Current.
   CancellationToken in tests.
+- 2026-11-28 — The implementation landed green and receipted: model 764/764,
+  encoding 114/114 (including the fake-converter happy path), api 7/7. The
+  jellyfin worktree commit f85d7fb on branch pgs-to-text (9 files, +315);
+  the canonical worktree stays at the pin. AutoMoq lesson: with AutoMoq-
+  Customization ConfigureMembers, inject the Mock<T> itself (not .Object),
+  and pin every ConfigureMembers mock a code path touches (GetConfiguration
+  returns plain object, so the cast extension throws InvalidCastException on
+  an uncontrolled mock). Tasks 8 of 10 receipted; the frontier is the Apple
+  TV proof, prepared as an operator checklist (findings/e2e-apple-tv-
+  checklist.md): converter config, the five-step session, the evidence to
+  collect, and the negative controls. The proof needs the operator's
+  physical Apple TV; the final task (upstream posture) unblocks after it.
 
