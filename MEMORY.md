@@ -34,3 +34,25 @@
   (host-prove v0.3.0 publishes only a linux-musl binary) — the operator
   decides whether to install one. No remote is configured; every commit is
   local and unpushed.
+- 2026-11-28 — Toolset completed at the operator's go-ahead: rustup stable
+  (rustc 1.100.1), `host-prove` v0.3.0 built from `c05782c` onto PATH (the
+  gate's re-deriver requirement now clears; the pinned verifiers themselves —
+  kani 0.67.0, apalache 0.58.0, tlaps 1.4.5 — install on demand with
+  `host-prove install <rung>` when a rung is actually invoked), `allium-cli`
+  3.4.2 (the requirements lane pin), and the timing lane: Temurin
+  21.0.13.1+2 at `~/jdks/` (tarball sha256
+  `48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14`)
+  with tla2tools v1.8.0 (sha256
+  `df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469`) and
+  CommunityModules-deps (sha256
+  `5ca48222f7d137accbbae1e632ccfee14d786a2ad16ee31fe27fc540ee2dd8ba`) in the
+  gitignored `tools/specula/lib/`. The hook tell test blocked a tell-shaped
+  commit (exit 1), and the `verify` receipt was recorded. Its recheck then
+  found two DEAD pointers: the emitted harness doors hardcode
+  `(plan/0101)` in their description — a constant in host-lifecycle's
+  `goal.rs` (the development host's own milestone number), dead in this
+  repo's plan room. Upstream defect, no fix at origin/main (0 commits beyond
+  the pin); the doors stay untouched (installed, never hand-written) and the
+  verify receipt stands re-opened until upstream fixes the door template.
+  The operator was asked to authenticate gh for the GitHub publish and the
+  upstream report.
