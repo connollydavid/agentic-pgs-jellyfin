@@ -47,11 +47,10 @@ being measured (the device-proof recipe in the milestone), never by
 guessing. A client whose exact name matches but whose version is below
 the floor falls through to the declaration path.
 
-**2. The declaration path (unknown clients).** A client with no
-measured row gets its declared profile honoured literally: text delivery
-only when it declares a text format with the Hls or External method;
-burn-in otherwise. This is today's behaviour, kept as the conservative
-fallback.
+**2. The declaration path (unknown clients).** An unmeasured client
+gets its declared profile honoured literally. Text delivery
+requires a declared text format with the Hls or External method. This is
+today's behaviour, kept as the conservative fallback.
 
 **3. The reconciliation rules.** When identity and declaration disagree,
 the measured row wins: a measured text-capable client that declares

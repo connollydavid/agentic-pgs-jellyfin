@@ -7,9 +7,13 @@ disposition. `codec-census.sh` gates the coverage both ways (no decoder
 undispositioned, no row naming a decoder the fork does not ship).
 
 **Build under census**: `software/FFmpeg/main/ffmpeg`, the pinned fork
-worktree (`pgs7-8.1`, head `a7ffc46c4325a7f3273058fb8f6e5d3186ac711c`),
-built `--enable-libtesseract --enable-libass --enable-gpl
---disable-autodetect`. Override the binary with `SUBTITLE_CONVERT_FFMPEG`.
+worktree (`pgs7-8.1`, head `05e925dcf4`), built `--enable-gpl
+--enable-version3 --enable-libtesseract --enable-libass --enable-libxml2
+--enable-libzvbi --enable-libaribb24 --disable-doc --disable-ffplay
+--disable-autodetect --enable-pthreads`. This milestone added the three
+subtitle libraries (libxml2, zvbi, aribb24) to the build; the absences
+recorded further down are closed by it. Override the binary with
+`SUBTITLE_CONVERT_FFMPEG`.
 
 ## The classes
 
@@ -49,6 +53,8 @@ built `--enable-libtesseract --enable-libass --enable-gpl
 | `subviewer1` | native-text | WebVTT via the text path; never burn-in |
 | `text` | native-text | raw text; WebVTT via the text path; never burn-in |
 | `vplayer` | native-text | WebVTT via the text path; never burn-in |
+| `libaribb24` | native-text | ARIB STD-B24 captions decode to ASS text (`ff_ass_add_rect`); WebVTT via the text path; never burn-in. No encoder exists, so no synthetic fixture is possible; the decode path is upstream-stock and the proof defers to a real broadcast sample. |
+| `libzvbi_teletextdec` | native-text | DVB teletext: the decoder emits bitmap by default and text or ASS under its `txt_format` option, so the text path serves it with the option set. No encoder exists, so no synthetic fixture is possible; proof defers to a real broadcast sample. |
 | `pgssub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure (POC-proven end to end) |
 | `dvbsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure |
 | `dvdsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure |
@@ -61,24 +67,22 @@ events; its row records the break.
 
 ## Named absences: decoders this build does not ship
 
-`--disable-autodetect` leaves three subtitle decoders out. Files carrying
-these streams cannot be decoded by the converter at all, so the policy
-degrades to burn-in for them; the conversion build can gain them later by
-enabling the named library, which is an export-time packaging decision.
-
-| codec | missing library | interim disposition |
-|---|---|---|
-| `ttml` | libxml2 (the encoder ships; the decoder does not) | burn-in fallback |
-| `dvb_teletext` | libzvbi | burn-in fallback |
-| `arib_caption` | libaribb24 | burn-in fallback |
+**None.** The three absences recorded earlier this milestone (ttml,
+dvb_teletext, arib_caption) are closed: the rebuild added libxml2, zvbi and
+aribb24, and the fork gained the `libaribb24` and `libzvbi_teletextdec`
+decoders. One correction to the earlier record: ttml was never a library
+gap. FFmpeg has **no TTML decoder at all** (only an encoder and muxer), and
+none is needed for delivery: TTML is XML text the player parses, so the
+server serves it through the existing external text path untouched. It is
+a text format in the negotiation's sense and never a conversion question.
 
 ## What 100% now means
 
 Every decoder row above is dispositioned; the negotiation task must honour
 the dispositions for every client. For an AVPlayer client (Theo's App Store
-SwiftFin), the picture is: 18 native-text decoders delivered as WebVTT by
+SwiftFin), the picture is: 20 native-text decoders delivered as WebVTT by
 the text path, 3 bitmap decoders delivered as converted WebVTT renditions,
 1 format (xsub) with burn-in as the honest fallback until a fixture chain
-can prove conversion, and 3 disclosed build absences with the same
-fallback. The round-trip gate proves the three bitmap conversions
-empirically; the device proof proves the picture on the living-room screen.
+can prove conversion, and no build absences left. The round-trip gate
+proves the three bitmap conversions empirically; the device proof proves
+the picture on the living-room screen.
