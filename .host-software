@@ -1,0 +1,24 @@
+# Software-under-test recipe (call/0010). Each [software "<name>"] stanza is
+# materialized locally under software/<name>/ as a bare object store `.bare/`
+# with a `.git` gitdir-link file beside it (call/0039), plus the canonical
+# worktree at software/<name>/<branch>/ and any parallel branch worktrees, all
+# gitignored. The pin replaces a submodule gitlink as the reproducibility
+# anchor. The pins are the commits this template revision (host-template
+# 45e8d85) pins for its own tools/ submodules.
+[software "host-lint"]
+	url          = https://github.com/connollydavid/host-lint.git
+	pin          = db4a0d2026596ac21c3e089bf11d3738fb2d3b78
+	deploy       = host-lint
+	artifact     = target/release/host-lint 4c085f3891c51960f53e6a4820b7ba29e3df696a193e962a2ff39c33eb349867
+	repro-waiver = call/0001
+	hooks        = pre-commit
+
+[software "host-lifecycle"]
+	url          = https://github.com/connollydavid/host-lifecycle.git
+	pin          = e43bfd7e9d2997c769906897d58dddd072e703c4
+
+# The verification ladder's drivers, project-local (AGENTS.md, reconcile):
+# the lanes this host runs. host-prove is not wired; the deeper rungs are
+# opt-in and inert until a project declares one.
+[verification]
+	drivers = host-lint allium specula
