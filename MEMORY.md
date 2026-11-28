@@ -158,4 +158,18 @@
   /System/Configuration/encoding; the rendition URI resolves relative to
   the master playlist's directory. Worktree commits f85d7fb + ac53d9b on
   pgs-to-text. The Apple TV session stays operator-attested.
+- 2026-11-28 — Live TV round one produced two more fixes (commit 4d02d4a):
+  (1) the App Store Swiftfin tvOS 1.7.1 constructs its own legacy subtitle
+  URL /Videos/{itemId}/stream.vtt for External delivery instead of following
+  DeliveryUrl; VideosController.GetVideoStream now serves converted subtitle
+  text when the requested container is vtt/srt with a SubtitleStreamIndex,
+  instead of running the video pipeline into a text container (ffmpeg code
+  234). (2) When the client declares both External and Hls text
+  acceptances, the bitmap override resolved External first by profile
+  order; the override now prefers the HLS rendition path (the Apple TV
+  idiom Swiftfin 1.7.1 renders) and falls back to External only when no HLS
+  text profile exists. Verified live: PlaybackInfo with both acceptances
+  now resolves method=Hls. Deployment facts: the main transcoder needs
+  video encoders (brew ffmpeg), the fork stays the sidecar converter; the
+  fork-only binary dies with ffmpeg code 8 on libx264.
 
