@@ -23,6 +23,7 @@
 [software "jellyfin"]
 	url          = https://github.com/jellyfin/jellyfin.git
 	pin          = 51a3e2d462f9417ab9302b07e220b3eceb503143
+	worktrees    = pgs-to-text
 
 [software "FFmpeg"]
 	url          = https://github.com/connollydavid/FFmpeg.git
