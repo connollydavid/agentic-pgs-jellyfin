@@ -1,0 +1,59 @@
+#!/bin/sh
+# Spike: prove the fork's subtitle conversion round trip on a generated fixture.
+# Text (SRT) to bitmap (SUP via the fork's PGS encoder), then bitmap back to
+# text via the fork's Tesseract OCR, then compare the recovered text.
+#
+# Expects the converter binary built from the pinned fork worktree. Override
+# the location with SUBTITLE_CONVERT_FFMPEG.
+set -eu
+
+host_root=$(cd "$(dirname "$0")/../../.." && pwd)
+ffmpeg_bin=${SUBTITLE_CONVERT_FFMPEG:-"$host_root/software/FFmpeg/pgs7-8.1/ffmpeg"}
+
+if [ ! -x "$ffmpeg_bin" ]; then
+    echo "converter not found at $ffmpeg_bin" >&2
+    echo "build the pinned fork with libtesseract and libass, or set SUBTITLE_CONVERT_FFMPEG" >&2
+    exit 1
+fi
+
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/pgs-roundtrip.XXXXXX")
+trap 'rm -rf "$workdir"' EXIT
+
+cat > "$workdir/source.srt" <<'CUES'
+1
+00:00:01,000 --> 00:00:03,500
+The satellite is in orbit.
+
+2
+00:00:04,000 --> 00:00:06,000
+Nobody believed the readings.
+
+3
+00:00:07,250 --> 00:00:09,750
+Until the sky answered.
+CUES
+
+echo "== text to bitmap (sup) =="
+"$ffmpeg_bin" -y -hide_banner -loglevel error \
+    -i "$workdir/source.srt" \
+    -c:s pgssub "$workdir/roundtrip.sup" || {
+    echo "text-to-bitmap failed; captured above" >&2; exit 1; }
+
+echo "== bitmap to text (ocr) =="
+"$ffmpeg_bin" -y -hide_banner -loglevel error \
+    -i "$workdir/roundtrip.sup" \
+    -map 0:s:0 -c:s srt "$workdir/roundtrip.srt" || {
+    echo "bitmap-to-text failed; captured above" >&2; exit 1; }
+
+echo "== compare recovered text =="
+strip_timings() {
+    sed -n 's/^[0-9][0-9]:[0-9][0-9]:[0-9][0-9].*//p' "$1" | sed '/^$/d' > "$2"
+}
+strip_timings "$workdir/source.srt" "$workdir/source.text"
+strip_timings "$workdir/roundtrip.srt" "$workdir/roundtrip.text"
+if diff -u "$workdir/source.text" "$workdir/roundtrip.text"; then
+    echo "round trip clean"
+else
+    echo "recovered text differs from source; see diff above" >&2
+    exit 1
+fi
