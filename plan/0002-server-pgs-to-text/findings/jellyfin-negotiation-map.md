@@ -22,8 +22,8 @@ resolve through the pinned links.
   branch requires `subtitleStream.IsTextSubtitleStream` (line 1608), and the
   conversion branch (line 1629) again requires text-ness.
 - PlaybackInfo calls it at lines 790 to 793 (direct play) and 825 to 828
-  (transcode), writing `SubtitleDeliveryMethod` and `SubtitleFormat` onto the
-  returned `MediaSourceInfo`.
+  (transcode); the resolved method and format land on the returned media
+  source.
 
 This is the override site: the second pass's text-only gate and the Hls
 branch's text-only gate are where an OCR-convertible bitmap stream may be

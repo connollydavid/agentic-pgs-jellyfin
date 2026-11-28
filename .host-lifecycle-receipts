@@ -75,3 +75,17 @@
     evidence = 2 item(s) realized for FFmpeg at pin a7ffc46c4325 (reference)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "embed" "jellyfin"]
+    disposition = done
+    evidence = main@51a3e2d462f9
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = 51a3e2d462f9417ab9302b07e220b3eceb503143
+
+[receipt "embed" "FFmpeg"]
+    disposition = done
+    evidence = main@a7ffc46c4325
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    revision = a7ffc46c4325a7f3273058fb8f6e5d3186ac711c
