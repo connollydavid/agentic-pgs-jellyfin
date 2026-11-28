@@ -36,6 +36,7 @@ CUES
 echo "== text to bitmap (sup) =="
 "$ffmpeg_bin" -y -hide_banner -loglevel error \
     -i "$workdir/source.srt" \
+    -s 1920x1080 \
     -c:s pgssub "$workdir/roundtrip.sup" || {
     echo "text-to-bitmap failed; captured above" >&2; exit 1; }
 
