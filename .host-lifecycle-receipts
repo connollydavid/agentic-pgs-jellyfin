@@ -89,3 +89,15 @@
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
     revision = a7ffc46c4325a7f3273058fb8f6e5d3186ac711c
+
+[receipt "release" "jellyfin"]
+    disposition = skip
+    reason = call/0002
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+
+[receipt "release" "FFmpeg"]
+    disposition = skip
+    reason = call/0002
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
