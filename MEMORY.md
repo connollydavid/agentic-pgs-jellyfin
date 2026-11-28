@@ -76,3 +76,21 @@
   https://github.com/connollydavid/agentic-pgs-jellyfin/actions/runs/46181988983
   and its successor carry that single cause; the lane greens when upstream
   fixes the door template and the template pin is bumped.
+- 2026-11-28 — The PGS-to-text milestone cut and the goal declared. The
+  operator fixed the scope: server-side only, SwiftFin is the unmodified App
+  Store client (its source is read for facts, never changed). plan/0002
+  records the fork inventory (28 commits: PGS encoder + SUP muxer, text-to-
+  bitmap via libass, bitmap-to-text via Tesseract OCR, palette infrastructure),
+  the client contract (SwiftFin's AVPlayer engine declares pgssub as Encode
+  burn-in AND vtt as Hls; the bridge is the server honouring the text
+  acceptance), the negotiation map (StreamBuilder's conversion passes gate on
+  IsTextSubtitleStream, so bitmap streams fall to burn-in; that gate is the
+  override site), and a task graph with the spike script. Key design choice:
+  the fork is consumed, not developed; it is driven as a separate converter
+  binary, never replacing Jellyfin's hardware-accelerated ffmpeg. Embedded
+  jellyfin (master 51a3e2d4) and the fork (pgs7-8.1 a7ffc46c) in the Where
+  room; materialization + tesseract build + round-trip spike run in the
+  background. Personas drafted by operator delegation (Noor, Theo, Sable),
+  open to revision. Commit-gate lesson: task anchors must be each heading's
+  own slug; short invented anchors are refused as anchor-divergence.
+
