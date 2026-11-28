@@ -172,4 +172,15 @@
   now resolves method=Hls. Deployment facts: the main transcoder needs
   video encoders (brew ffmpeg), the fork stays the sidecar converter; the
   fork-only binary dies with ffmpeg code 8 on libx264.
+- 2026-11-28 — **The device proof passed: the operator attested the Apple TV
+  rendering the converted text subtitles** (Swiftfin tvOS 1.7.1, AVPlayer,
+  native picker). The masking instruction (raw bitmap delivery hidden for
+  conversion-policy clients, converted tracks always advertised) closed the
+  last gap; worktree commit 8c8dd50. All suites green: model 764/764,
+  encoding 114/114, api 192+3 platform-skipped. Ten of ten milestone tasks
+  receipted; the export refreshed (four patches, ~/jellyfin-pgs-to-text-
+  patches.zip). The server stays up at localhost:8096 / 192.168.21.74:8096
+  (admin, proof-password) for viewing. Remaining work is upstream: file the
+  jellyfin PR when the operator opens the window; the FFmpeg features travel
+  to ffmpeg-devel as format-patches from the fork.
 
