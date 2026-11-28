@@ -246,4 +246,26 @@
   design: capability resolved from evidence in trust order (measured
   client table, then declared text profiles, then defaults; measured
   wins disagreements). Receipts: census, round trips, design.
+- 2026-11-28 — The build absences closed by rebuild. Installed zvbi,
+  aribb24 and libxml2 (brew formula names: zvbi, aribb24, libxml2),
+  reconfigured the converter with --enable-version3 (aribb24 demands it;
+  configure fails with "libaribb24 is version3" without the flag) plus
+  gettext/libpng lib dirs in LDFLAGS (zvbi's transitive link needs). The
+  fork gained libaribb24 (arib captions decode to ASS text via
+  ff_ass_add_rect) and libzvbi_teletextdec (teletext: bitmap by DEFAULT,
+  text/ass under the txt_format option) — the census now counts 24
+  decoders, 20 native-text, and has NO absences. Two record corrections:
+  ttml was never a library gap (ffmpeg has NO ttml decoder at all, only
+  an encoder and muxer, and none is needed for delivery: the format is
+  XML text the player parses, served by the external text path); and the
+  teletext class needed the txt_format fact to read native-text honestly.
+  Neither new decoder has a synthetic fixture possible (no encoder exists
+  for either format), so their proofs defer to real broadcast samples;
+  the census rows say so. The in-situ xsub consideration: recorded, not
+  built (out of scope per the operator) — the decoder is stock upstream
+  and parses payload structure; the broken pieces were fixture-chain
+  (muxer timing collapse, the pts=0 drop); a real DivX sample bypasses
+  the muxer entirely and may reclassify xsub. Also learned: the census
+  gate catches duplicates (L accidentally duplicated the webvtt row
+  inserting the new ones; the gate failed before it could land).
 
