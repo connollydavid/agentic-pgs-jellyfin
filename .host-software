@@ -17,6 +17,17 @@
 	url          = https://github.com/connollydavid/host-lifecycle.git
 	pin          = e43bfd7e9d2997c769906897d58dddd072e703c4
 
+# The systems under development for plan/0002: the Jellyfin server (the
+# integration target) and the ffmpeg fork whose subtitle conversion pipeline
+# the server will drive as a separate process.
+[software "jellyfin"]
+	url          = https://github.com/jellyfin/jellyfin.git
+	pin          = 51a3e2d462f9417ab9302b07e220b3eceb503143
+
+[software "FFmpeg"]
+	url          = https://github.com/connollydavid/FFmpeg.git
+	pin          = a7ffc46c4325a7f3273058fb8f6e5d3186ac711c
+
 # The verification ladder's drivers, project-local (AGENTS.md, reconcile):
 # the lanes this host runs. host-prove is not wired; the deeper rungs are
 # opt-in and inert until a project declares one.
