@@ -202,3 +202,9 @@
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
     target = plan/0002-server-pgs-to-text
+
+[receipt "goal" "set"]
+    disposition = done
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-28
+    target = plan/0003-full-subtitle-matrix
