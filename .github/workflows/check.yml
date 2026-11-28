@@ -26,10 +26,13 @@ jobs:
       - uses: actions/checkout@v5
       - name: Fetch the host-lifecycle tool
         if: hashFiles('.host-software') != ''
-        run: git submodule update --init tools/host-lifecycle
+        run: git submodule update --init tools/host-lifecycle host-template
       - name: Build the tool
         if: hashFiles('.host-software') != ''
         run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
+      - name: Install the re-deriver (the components declare kani: rungs)
+        if: hashFiles('.host-software') != ''
+        run: cargo install --git https://github.com/connollydavid/host-prove
       - name: Materialize the software (the scans walk the materialized sources)
         if: hashFiles('.host-software') != ''
         run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
