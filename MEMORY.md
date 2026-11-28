@@ -226,4 +226,24 @@
   operational: every codec Jellyfin can serve reaches AVPlayer as WebVTT or
   embedded text, never burn-in, with delivery derived from detected client
   capability rather than declared profiles.
+- 2026-11-28 — plan/0003, first working session: the census landed (22
+  subtitle decoders dispositioned; the 100 percent bar is now
+  operational). Three findings that change the record. (1) **The POC's
+  spike comparison was vacuous**: `sed -n 's/pat//p'` with -n emits only
+  substituted lines, so the spike's strip_timings produced two empty
+  files and the diff could never fail; the "round trip clean" receipt
+  never compared text. Fixed the script and re-proved it honestly:
+  PGS round trips clean at word level (the an2 tags and stretched
+  timings strip out; the words survive). (2) **The fork's blocky-source
+  grayscale path fragmented glyphs**: it kept only the dominant opaque
+  palette entry as text, but the 4-color quantizer spreads one glyph
+  across several level entries; the unified luminance-alpha map (fork
+  commit 05e925dcf4, pushed) made dvdsub round trip clean. (3) **xsub
+  is not-convertible for now**: the AVI muxer (its only container)
+  collapses subtitle timing to pts~0 and the decoder then drops or
+  garbles the packets, so no clean fixture exists; burn-in fallback
+  until a fixture chain works. call/0004 records the client-detection
+  design: capability resolved from evidence in trust order (measured
+  client table, then declared text profiles, then defaults; measured
+  wins disagreements). Receipts: census, round trips, design.
 
