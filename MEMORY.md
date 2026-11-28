@@ -183,4 +183,18 @@
   (admin, proof-password) for viewing. Remaining work is upstream: file the
   jellyfin PR when the operator opens the window; the FFmpeg features travel
   to ffmpeg-devel as format-patches from the fork.
+- 2026-11-28 — Closure attempt and the two honest blockers. goal complete
+  hazards on (1) the host's own check lane, red on the upstream door defect
+  (host-lifecycle#48, origin still ahead:0, unfixable here without patching
+  the tool), and (2) consumed components' lanes with no run at a push pin
+  (jellyfin's ci-compat, openapi-merge/pull-request/workflow-run, project-
+  automation, release-bump-version are schedule-only/PR-only/tag-only; a
+  pin snapshot has no runs for them). Discharged honestly with upstream run
+  URLs: jellyfin's Tests/Format/CodeQL/Commands/issue+pr lanes and both
+  host-* components' CI lanes (all green at their pins). Filed the design
+  gap as host-lifecycle#50 (the ci judge needs a skip-with-reason
+  disposition for consumed components' non-triggering lanes). The goal
+  stands at 10/10 tasks receipted with the closure gate red on exactly
+  those two outside-authority facts; the milestone's substance is done and
+  proven end to end on the device.
 
