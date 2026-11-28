@@ -1,3 +1,4 @@
 template = "https://github.com/connollydavid/host-template"
 revision = "45e8d8502eb80e0783236960e6e29a9427ea1ea6"
 adopted  = "2026-11-28"
+baseline = "7ef379e"
