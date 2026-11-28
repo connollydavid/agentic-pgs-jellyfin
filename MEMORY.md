@@ -141,4 +141,21 @@
   checklist.md): converter config, the five-step session, the evidence to
   collect, and the negative controls. The proof needs the operator's
   physical Apple TV; the final task (upstream posture) unblocks after it.
+- 2026-11-28 — Live server proof, 11 of 11 assertions: a real Jellyfin
+  13.0.0 (the integration branch, dotnet run, scratch datadir) served a
+  fabricated PGS-carrying MKV (the fork's text-to-bitmap rendered it from an
+  SRT) through the whole chain: PlaybackInfo resolved the PGS stream as Hls
+  with SubtitleMethod=Hls in the TranscodingUrl; /Subtitles/2/Stream.vtt
+  returned OCR'd WEBVTT (the server log shows the live sidecar run cached at
+  subtitles/0c/.../2.ocr.srt); the HLS master playlist carried the
+  EXT-X-MEDIA rendition and its sub-playlist served VTT segments; clearing
+  the converter path restored Encode (negative control). The proof caught
+  two defects, fixed and suite-verified (model 764/764, encoding 114/114):
+  the config Dto/mapper dropped SubtitleConverterPath, and StreamInfo's
+  second resolution site needed the flag carried on it. Gotchas for the
+  record: startup wants --ffmpeg and --nowebclient; the wizard seeds the OS
+  user (GET /Startup/User before POST); the encoding config lives at
+  /System/Configuration/encoding; the rendition URI resolves relative to
+  the master playlist's directory. Worktree commits f85d7fb + ac53d9b on
+  pgs-to-text. The Apple TV session stays operator-attested.
 
