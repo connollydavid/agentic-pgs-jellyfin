@@ -1,4 +1,5 @@
 # 0002 server pgs to text
+**Status:**; active goal since 2026-11-28
 
 Deliver PGS (image) subtitles as text subtitles to unmodified App Store
 clients, by teaching the Jellyfin server to convert bitmap subtitle streams
