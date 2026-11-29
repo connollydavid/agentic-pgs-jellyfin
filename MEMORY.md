@@ -410,6 +410,27 @@
   cc_dec closes by explanation: ATSC captions ride the video's user
   data and never become a subtitle track, so the picker cannot offer
   one. The device step remains the operator's.
+- 2026-11-29 — **Styled-text optionality built.** The operator's call:
+  "give the user two different subtitle formats, annotated. not every
+  ASS subtitle has complex positioning." The fork now annotates each
+  WebVTT-destined subtitle packet with AV_PKT_DATA_WEBVTT_SETTINGS
+  derived from the ASS alignment (commit ea347c1d04): the inline \an
+  override wins; otherwise the first Style line's Alignment column,
+  found POSITIONALLY via the Format line (the Alignment is a Style
+  COLUMN, not a key-value — the strstr approach failed; the positional
+  parse needed the leading-space skip AND an off-by-one fix in the
+  comma walk). The text-to-text conversions whose decoder supplies no
+  header (ass in mkv) get the synthetic default header so the parse has
+  something to read. The server: the styled tracks (ass/ssa) convert
+  DIRECTLY to VTT (the srt intermediate would strip the settings), the
+  renditions are annotated "(converted)" in the manifest, and the
+  burn-in stays the styled delivery. The pipeline verified: the ass
+  track in mkv → the fork's webvtt with align/line settings → the
+  server's rendition. KNOWN GAP: the converted VTT's cue settings do
+  not survive jellyfin's HLS segmentation (the parse→rebuild drops
+  them) — the converted FILE carries them, the segments lose them; an
+  upstream segmentation fix is needed for the alignment to reach the
+  screen. The golden VTT updated to the annotated form.
 - 2026-11-29 — The matrix-tests receipt re-recorded at its run's
   revision (the host lanes' judge resolves revisions strictly; a "?"
   revision reads as never-discharged). Both CI lanes green at the
