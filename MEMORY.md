@@ -500,3 +500,18 @@
   reviewed state; the only ci hazards left are the six #50 lanes. The
   review for the operator: the milestone's efforts summarized.
 
+- 2026-11-29 — The operator's device run found two real bugs, both fixed
+  and receipted. First: the MatrixTTML direct play carried the selected
+  TTML track embedded in the file, which the AVPlayer renders never -
+  the subtitles vanished mid-play. ClientTextCapability now holds a
+  second measured table (embedded-text rendering): the web renders
+  embedded text, the AVPlayer class renders only the HLS renditions, and
+  StreamBuilder forces such a direct play into the transcode where the
+  renditions serve. Second: transpxsub with nothing selected resolved
+  SubtitleMethod=Encode (burn-in of nothing, no conversions offered);
+  a container with a convertible bitmap track and no selection now
+  delivers HLS so the renditions are advertised. The IT asserts both
+  shapes; the styled-text ass/ssa conversion (direct to VTT, "(converted)"
+  annotation) committed and the patch series regenerated to 10 patches
+  (applies clean onto the pin). IT 30/30; suites green (model 814,
+  encoding 114, api 200).

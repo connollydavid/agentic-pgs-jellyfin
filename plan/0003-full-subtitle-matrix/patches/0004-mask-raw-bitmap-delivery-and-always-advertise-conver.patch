@@ -1,7 +1,7 @@
-From 8c8dd503f5de1c34c12fd1cd202ea10a93a8bfd2 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 21:11:01 +0000
-Subject: [PATCH 4/7] mask raw bitmap delivery and always advertise converted
+Subject: [PATCH 04/10] mask raw bitmap delivery and always advertise converted
  tracks
 
 ---
@@ -110,6 +110,3 @@ index 80a750231e..ed84c81bfe 100644
 +        }
      }
  }
--- 
-2.54.0 (Apple Git-157)
-

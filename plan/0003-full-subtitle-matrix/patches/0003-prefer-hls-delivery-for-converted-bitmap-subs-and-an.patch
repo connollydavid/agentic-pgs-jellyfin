@@ -1,8 +1,8 @@
-From 4d02d4a3e5000cd8e134ede08d304ac2b44dc5e6 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 20:53:26 +0000
-Subject: [PATCH 3/7] prefer hls delivery for converted bitmap subs and answer
- legacy subtitle urls
+Subject: [PATCH 03/10] prefer hls delivery for converted bitmap subs and
+ answer legacy subtitle urls
 
 ---
  Jellyfin.Api/Controllers/VideosController.cs | 40 +++++++++++++++++++-
@@ -107,6 +107,3 @@ index e0efba499c..3919c84b87 100644
                          return profile;
                      }
                  }
--- 
-2.54.0 (Apple Git-157)
-

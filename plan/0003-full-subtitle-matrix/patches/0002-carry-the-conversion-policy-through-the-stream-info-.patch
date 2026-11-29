@@ -1,7 +1,7 @@
-From ac53d9b550d516064ff6e3eead1c87d44218fb65 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 20:24:44 +0000
-Subject: [PATCH 2/7] carry the conversion policy through the stream info and
+Subject: [PATCH 02/10] carry the conversion policy through the stream info and
  the config dto
 
 ---
@@ -88,6 +88,3 @@ index 7aad97ce01..f30d1ecca0 100644
          var info = new SubtitleStreamInfo
          {
              IsForced = stream.IsForced,
--- 
-2.54.0 (Apple Git-157)
-

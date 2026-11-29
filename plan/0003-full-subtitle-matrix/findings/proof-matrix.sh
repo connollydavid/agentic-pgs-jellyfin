@@ -103,21 +103,22 @@ TV_BODY='{"DeviceProfile":{"SubtitleProfiles":[{"Format":"pgssub","Method":"Enco
 note "proof 1: PlaybackInfo resolves every track for the measured client"
 PB=$(api POST "/Items/$ITEM_ID/PlaybackInfo" "$TV_BODY")
 TRACKS=$(echo "$PB" | jq -r '[.MediaSources[0].MediaStreams[] | select(.Type == "Subtitle")] | length')
-expect "four subtitle tracks resolved" "4" "$TRACKS"
-for t in 0 1 2 3; do
+expect "every subtitle track resolved (srt ass ssa webvtt pgs dvb dvd)" "7" "$TRACKS"
+for t in 0 1 2 3 4 5 6; do
     METHOD=$(echo "$PB" | jq -r '[.MediaSources[0].MediaStreams[] | select(.Type == "Subtitle")]['"$t"'] | .DeliveryMethod // "unset"')
     expect "track $t delivered as Hls (never burn-in)" "Hls" "$METHOD"
 done
 
-note "proof 2: the master playlist advertises all four renditions"
+note "proof 2: the master playlist advertises every rendition"
 TURL=$(echo "$PB" | jq -r '.MediaSources[0].TranscodingUrl // empty')
 M3U8=$(api GET "$TURL")
 RENDITIONS=$(printf '%s' "$M3U8" | grep -c 'TYPE=SUBTITLES')
-expect "four subtitle renditions advertised" "4" "$RENDITIONS"
+expect "every subtitle rendition advertised (the full matrix)" "7" "$RENDITIONS"
 expect "the PGS rendition is named" "PGS bitmap track" "$M3U8"
 expect "the DVB rendition is named" "DVB bitmap track" "$M3U8"
 expect "the DVD rendition is named" "DVD bitmap track" "$M3U8"
 expect "the SRT rendition is named" "SRT text track" "$M3U8"
+expect "the styled tracks are annotated as converted" "(converted)" "$M3U8"
 
 note "proof 3: a converted bitmap rendition serves VTT with the fixture's words"
 TDIR="${TURL%%\?*}"; TDIR="${TDIR%/*}"
@@ -151,6 +152,38 @@ PB2=$(api POST "/Items/$ITEM_ID/PlaybackInfo" "$TV_BODY")
 PGS_DELIVERY2=$(echo "$PB2" | jq -r '[.MediaSources[0].MediaStreams[] | select(.Type == "Subtitle")][1] | .DeliveryMethod // "unset"')
 expect "without the converter the bitmap stream resolves Encode (today's behavior)" "Encode" "$PGS_DELIVERY2"
 api POST /System/Configuration/encoding "$(cat /tmp/enc-matrix.json)" >/dev/null
+
+note "device-failure guards (the Apple TV operator run's findings)"
+
+# Failure 1: the MatrixTTML direct play lost the selected TTML track —
+# AVPlayer renders nothing for text embedded in a direct-played file.
+# The renderer-capability gate must force the transcode with the
+# renditions instead.
+TTML_ITEM=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Name == "MatrixTTML") | .Id' | head -1)
+if [ -n "$TTML_ITEM" ]; then
+    TTML_MS=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Id == "'$TTML_ITEM'") | .MediaSources[0].Id')
+    TTML_IDX=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '[.Items[] | select(.Id == "'$TTML_ITEM'")][0].MediaSources[0].MediaStreams[] | select(.Codec == "ttml") | .Index')
+    TPB=$(api POST "/Items/$TTML_ITEM/PlaybackInfo" '{"DeviceProfile":{"SubtitleProfiles":[{"Format":"cc_dec","Method":"Embed"},{"Format":"ttml","Method":"Embed"},{"Format":"pgssub","Method":"Encode"},{"Format":"xsub","Method":"Encode"},{"Format":"vtt","Method":"Hls"}],"TranscodingProfiles":[{"Container":"mp4","Type":"Video","VideoCodec":"hevc,h264,mpeg4","AudioCodec":"aac,ac3","Protocol":"hls","EnableSubtitlesInManifest":true,"MinSegments":2,"BreakOnNonKeyFrames":true}],"MaxStreamingBitrate":51116411},"MaxStreamingBitrate":51116411,"MediaSourceId":"'$TTML_MS'","SubtitleStreamIndex":'$TTML_IDX',"UserId":"'$USER_ID'"}')
+    TTML_STATIC_URL=$(echo "$TPB" | jq -r '.MediaSources[0].TranscodingUrl // ""')
+    TTML_STATIC_COUNT=$(printf '%s' "$TTML_STATIC_URL" | grep -c 'Static=true' || true)
+    expect "the selected TTML track does NOT direct-play on the AVPlayer client (the renderer cannot embed-render)" "0" "$TTML_STATIC_COUNT"
+    TTML_METHOD=$(printf '%s' "$TTML_STATIC_URL" | grep -oE "SubtitleMethod=[A-Za-z]+" | head -1 | cut -d= -f2)
+    expect "the gated TTML play delivers the HLS renditions instead" "Hls" "$TTML_METHOD"
+fi
+
+# Failure 2: the transpxsub playback with nothing selected — SubtitleMethod
+# was Encode (burn-in of nothing), so the picker offered no conversions.
+# With a convertible bitmap track and no selection, the delivery is HLS.
+XSUB_ITEM=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Name == "transpxsub") | .Id' | head -1)
+if [ -n "$XSUB_ITEM" ]; then
+    XSUB_MS=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Id == "'$XSUB_ITEM'") | .MediaSources[0].Id')
+    XPB=$(api POST "/Items/$XSUB_ITEM/PlaybackInfo" '{"DeviceProfile":{"SubtitleProfiles":[{"Format":"pgssub","Method":"Encode"},{"Format":"xsub","Method":"Encode"},{"Format":"vtt","Method":"Hls"}],"TranscodingProfiles":[{"Container":"mp4","Type":"Video","VideoCodec":"hevc,h264,mpeg4","AudioCodec":"aac,ac3","Protocol":"hls","EnableSubtitlesInManifest":true,"MinSegments":2,"BreakOnNonKeyFrames":true}],"MaxStreamingBitrate":51116411},"MaxStreamingBitrate":51116411,"MediaSourceId":"'$XSUB_MS'","SubtitleStreamIndex":-1,"UserId":"'$USER_ID'"}')
+    XMETHOD=$(echo "$XPB" | jq -r '.MediaSources[0].TranscodingUrl // "NONE"' | grep -oE "SubtitleMethod=[A-Za-z]+" | head -1 | cut -d= -f2)
+    expect "the unselected convertible track delivers HLS (the renditions are advertised)" "Hls" "$XMETHOD"
+    XM3U8=$(api GET "$(echo "$XPB" | jq -r '.MediaSources[0].TranscodingUrl')")
+    XREND=$(printf '%s' "$XM3U8" | grep -c 'TYPE=SUBTITLES')
+    expect "the xsub rendition is advertised with no selection" "1" "$XREND"
+fi
 
 echo
 echo "MATRIX-IT-DONE pass=$PASS fail=$FAIL"

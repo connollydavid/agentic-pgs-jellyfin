@@ -1,7 +1,7 @@
-From 7be423bf7de5f4e51e9888594873ebaaa6a8d6e9 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sun, 29 Nov 2026 14:50:57 +0000
-Subject: [PATCH 7/7] advertise every census-convertible bitmap track in the
+Subject: [PATCH 07/10] advertise every census-convertible bitmap track in the
  master playlist
 
 ---
@@ -49,6 +49,3 @@ index ed84c81bfe..134552aca5 100644
          {
              var stream = new MediaStream { Codec = codec, Type = MediaStreamType.Subtitle };
  
--- 
-2.54.0 (Apple Git-157)
-

@@ -1,0 +1,140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 17:44:56 +0000
+Subject: [PATCH 08/10] follow the census's xsub reclassification into the
+ convertible set and record the styled-text burn-in policy
+
+---
+ .../Subtitles/SubtitleEncoder.cs              |  5 +++-
+ MediaBrowser.Model/Dlna/StreamBuilder.cs      |  7 +++--
+ MediaBrowser.Model/Entities/MediaStream.cs    |  7 +++--
+ .../Helpers/DynamicHlsHelperTests.cs          |  3 +-
+ .../Dlna/SubtitleMatrixTests.cs               | 28 ++++---------------
+ 5 files changed, 20 insertions(+), 30 deletions(-)
+
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+index ae964b13ad..dfbbb84a1d 100644
+--- a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
++++ b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+@@ -215,7 +215,10 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             CancellationToken cancellationToken)
+         {
+             // Bitmap-to-text conversion: when the server has a subtitle converter configured,
+-            // census-convertible image subtitles are converted to text and served through the text paths.
++            // census-convertible bitmap subtitles are converted to text and served through
++            // the text paths.  Embedded styled text (ass/ssa) keeps upstream's deliberate
++            // burn-in: it preserves the author's positioning and fonts, which a VTT
++            // conversion would lose.
+             if (IsImageSubtitleConversionConfigured() && subtitleStream.IsConvertibleBitmapSubtitleStream)
+             {
+                 try
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index bd487d1c61..b1188d664d 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -1660,9 +1660,10 @@ namespace MediaBrowser.Model.Dlna
+                         return profile;
+                     }
+ 
+-                    // Bitmap-to-text conversion: the server's subtitle converter can turn a PGS
+-                    // stream into the requested text format for clients that accept text.
+-                    if (allowImageSubtitleConversion && subtitleStream.IsPgsSubtitleStream)
++                    // Bitmap-to-text conversion: the server's subtitle converter can turn a
++                    // census-convertible bitmap stream into the requested text format for
++                    // clients that accept text.
++                    if (allowImageSubtitleConversion && subtitleStream.IsConvertibleBitmapSubtitleStream)
+                     {
+                         // Prefer the HLS rendition path (the native text-subtitle idiom) when
+                         // the client also accepts text over HLS.
+diff --git a/MediaBrowser.Model/Entities/MediaStream.cs b/MediaBrowser.Model/Entities/MediaStream.cs
+index 931b9384b7..d7f91cacd9 100644
+--- a/MediaBrowser.Model/Entities/MediaStream.cs
++++ b/MediaBrowser.Model/Entities/MediaStream.cs
+@@ -825,8 +825,8 @@ namespace MediaBrowser.Model.Entities
+         /// <summary>
+         /// Check whether the format is a bitmap subtitle format the census marks
+         /// bitmap-convertible (plan/0003): the fork's OCR pipeline round-trips it.
+-        /// xsub is excluded: its fixture chain breaks before the OCR (the AVI
+-        /// muxer collapses subtitle timing), so its honest delivery is burn-in.
++        /// xsub is in: the corpus's real DivX sample proved the OCR reads its
++        /// bitmaps (the synthetic-fixture limitation is the corpus's business).
+         /// </summary>
+         /// <param name="format">The codec or format name.</param>
+         /// <returns>True if the format is a convertible bitmap subtitle format, otherwise false.</returns>
+@@ -838,7 +838,8 @@ namespace MediaBrowser.Model.Entities
+                    || IsVobSubFormat(codec)
+                    || codec.Contains("dvbsub", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(codec, "dvb_subtitle", StringComparison.OrdinalIgnoreCase)
+-                   || string.Equals(codec, "dvd_subtitle", StringComparison.OrdinalIgnoreCase);
++                   || string.Equals(codec, "dvd_subtitle", StringComparison.OrdinalIgnoreCase)
++                   || codec.Contains("xsub", StringComparison.OrdinalIgnoreCase);
+         }
+ 
+         public bool SupportsSubtitleConversionTo(string toCodec)
+diff --git a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+index 134552aca5..f616ad72d0 100644
+--- a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
++++ b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+@@ -43,7 +43,8 @@ namespace Jellyfin.Api.Tests.Helpers
+         // VobSub (.idx/.sub files) is the DVD bitmap codec family the fork proved
+         [InlineData("vobsub", true, true)]
+         // xsub is the census's not-convertible row: burn-in fallback, never advertised
+-        [InlineData("xsub", true, false)]
++        // xsub reclassified bitmap-convertible on the corpus's real DivX sample
++        [InlineData("xsub", true, true)]
+         public static void ShouldIncludeSubtitleRendition_MatchesTextOrConvertibleBitmap(string codec, bool allowImageSubtitleConversion, bool expected)
+         {
+             var stream = new MediaStream { Codec = codec, Type = MediaStreamType.Subtitle };
+diff --git a/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+index c8976d315b..358bc30910 100644
+--- a/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
++++ b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+@@ -18,6 +18,7 @@ namespace Jellyfin.Model.Tests
+             yield return new object[] { "PGSSUB" };
+             yield return new object[] { "DVBSUB" };
+             yield return new object[] { "DVDSUB" };
++            yield return new object[] { "XSUB" };
+         }
+ 
+         private static MediaStream BitmapStream(string codec) => new MediaStream
+@@ -105,26 +106,9 @@ namespace Jellyfin.Model.Tests
+             Assert.Equal(SubtitleDeliveryMethod.Encode, result.Method);
+         }
+ 
+-        [Fact]
+-        public void NotConvertibleFormatNeverSynthesizesText()
+-        {
+-            // The census marks xsub not-convertible (its fixture chain breaks
+-            // before the OCR), so even a measured text-capable client gets
+-            // the honest burn-in fallback, never a synthesized text delivery.
+-            var result = StreamBuilder.GetSubtitleProfile(
+-                new MediaSourceInfo(),
+-                BitmapStream("XSUB"),
+-                BitmapOnlyProfiles("XSUB"),
+-                PlayMethod.Transcode,
+-                ExtractingTranscoder().Object,
+-                "mp4",
+-                MediaStreamProtocol.hls,
+-                allowImageSubtitleConversion: true,
+-                clientAcceptsTextSubtitles: true);
+-
+-            Assert.Equal(SubtitleDeliveryMethod.Encode, result.Method);
+-        }
+-
++        // The census's not-convertible class is empty at this revision: xsub
++        // reclassified on the corpus's real DivX sample. Its synthesis
++        // coverage rides the MemberData above (the XSUB case).
+         [Theory]
+         [InlineData("PGSSUB", true)]
+         [InlineData("pgssub", true)]
+@@ -134,8 +118,8 @@ namespace Jellyfin.Model.Tests
+         [InlineData("DVDSUB", true)]
+         [InlineData("dvd_subtitle", true)]
+         [InlineData("vobsub", true)]
+-        [InlineData("XSUB", false)]
+-        [InlineData("xsub", false)]
++        [InlineData("XSUB", true)]
++        [InlineData("xsub", true)]
+         [InlineData("DVBTXT", false)]
+         [InlineData("srt", false)]
+         [InlineData("ass", false)]

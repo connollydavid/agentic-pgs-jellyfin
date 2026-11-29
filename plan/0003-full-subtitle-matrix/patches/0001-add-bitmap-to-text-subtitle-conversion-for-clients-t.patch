@@ -1,7 +1,7 @@
-From f85d7fb10ac0ecfdd92d07c840de7082e9ecc843 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 20:02:45 +0000
-Subject: [PATCH 1/7] add bitmap-to-text subtitle conversion for clients that
+Subject: [PATCH 01/10] add bitmap-to-text subtitle conversion for clients that
  accept text
 
 ---
@@ -580,6 +580,3 @@ index f5d40e3fc6..5581e493ed 100644
 +        }
      }
  }
--- 
-2.54.0 (Apple Git-157)
-

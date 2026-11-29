@@ -1,0 +1,140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 22:05:01 +0000
+Subject: [PATCH 09/10] convert styled text directly to WebVTT and annotate the
+ converted renditions
+
+The styled-text policy: give the client two forms of an ass/ssa track. The
+fork's converter annotates the geometry into the WebVTT cue settings, so a
+simple styled file keeps where it sits; the burn-in remains the styled
+delivery when the client declares it. The conversion is direct to vtt (an
+srt intermediate would strip the cue settings), and the manifest names the
+converted rendition so the picker says which form it serves.
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs      |  8 ++
+ .../Subtitles/SubtitleEncoder.cs              | 83 ++++++++++++++++++-
+ 2 files changed, 87 insertions(+), 4 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index f9c0e40d17..05a10456d7 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -721,6 +721,14 @@ public class DynamicHlsHelper
+         {
+             var name = stream.DisplayTitle;
+ 
++            // The converted styled tracks are annotated: the rendition's VTT
++            // carries the fork's alignment settings, not the author's exact
++            // styling, so the picker says which form it serves.
++            if (stream.Codec is "ass" or "ssa")
++            {
++                name += " (converted)";
++            }
++
+             var isDefault = selectedIndex.HasValue && selectedIndex.Value == stream.Index;
+             var isForced = stream.IsForced;
+ 
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+index dfbbb84a1d..23dd4e1b3a 100644
+--- a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
++++ b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+@@ -216,13 +216,35 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+         {
+             // Bitmap-to-text conversion: when the server has a subtitle converter configured,
+             // census-convertible bitmap subtitles are converted to text and served through
+-            // the text paths.  Embedded styled text (ass/ssa) keeps upstream's deliberate
+-            // burn-in: it preserves the author's positioning and fonts, which a VTT
+-            // conversion would lose.
+-            if (IsImageSubtitleConversionConfigured() && subtitleStream.IsConvertibleBitmapSubtitleStream)
++            // the text paths.  Styled text (ass/ssa) also converts: the fork's converter
++            // annotates the alignment into the VTT cue settings, so simple styled files
++            // keep where they sit; the burn-in remains the styled delivery when the
++            // client declares it.
++            if (IsImageSubtitleConversionConfigured()
++                && (subtitleStream.IsConvertibleBitmapSubtitleStream
++                    || string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
++                    || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)))
+             {
+                 try
+                 {
++                    // The styled text converts DIRECTLY to VTT: the fork's
++                    // converter annotates the alignment into the WebVTT cue
++                    // settings, and an srt intermediate would strip it. The
++                    // bitmap formats keep the srt output (no settings to carry).
++                    if (string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
++                        || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase))
++                    {
++                        var vttPath = await ConvertStyledTextToVtt(mediaSource, subtitleStream, cancellationToken).ConfigureAwait(false);
++
++                        return new SubtitleInfo()
++                        {
++                            Path = vttPath,
++                            Protocol = MediaProtocol.File,
++                            Format = "vtt",
++                            IsExternal = true
++                        };
++                    }
++
+                     var srtPath = await ConvertImageSubtitleToText(mediaSource, subtitleStream, cancellationToken).ConfigureAwait(false);
+ 
+                     return new SubtitleInfo()
+@@ -332,6 +354,59 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             return outputPath;
+         }
+ 
++        private async Task<string> ConvertStyledTextToVtt(MediaSourceInfo mediaSource, MediaStream subtitleStream, CancellationToken cancellationToken)
++        {
++            var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, ".converted.vtt")
++                ?? throw new ResourceNotFoundException($"MediaSource {mediaSource.Id} has no subtitle cache (non-GUID Id, e.g. Live TV stream).");
++
++            using (await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false))
++            {
++                if (!IsCachedSubtitleFresh(outputPath, mediaSource, subtitleStream))
++                {
++                    await ConvertStyledTextToVttInternal(mediaSource, subtitleStream, outputPath, cancellationToken).ConfigureAwait(false);
++                }
++            }
++
++            return outputPath;
++        }
++
++        private async Task ConvertStyledTextToVttInternal(MediaSourceInfo mediaSource, MediaStream subtitleStream, string outputPath, CancellationToken cancellationToken)
++        {
++            // An embedded stream is converted out of the media file itself; an external
++            // styled file (.ass/.ssa) is converted from its own file.
++            var inputPath = subtitleStream.IsExternal ? subtitleStream.Path : mediaSource.Path;
++            ArgumentException.ThrowIfNullOrEmpty(inputPath);
++            ArgumentException.ThrowIfNullOrEmpty(outputPath);
++
++            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath)));
++
++            var converterPath = _serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath;
++            ArgumentException.ThrowIfNullOrEmpty(converterPath);
++
++            // For an embedded stream, map the stream by its absolute index in the container.
++            var mapArg = subtitleStream.IsExternal ? string.Empty : string.Format(CultureInfo.InvariantCulture, " -map 0:{0}", subtitleStream.Index);
++
++            // Direct WebVTT: the fork's converter annotates the ASS alignment
++            // into the WebVTT cue settings, which the srt intermediate would strip.
++            var args = string.Format(CultureInfo.InvariantCulture, "-y -i \"{0}\"{1} -c:s webvtt \"{2}\"", inputPath.EscapeProcessArgument(), mapArg, outputPath.EscapeProcessArgument());
++
++            var (exitCode, converterError) = await RunSubtitleExtractionProcess(args, cancellationToken, converterPath).ConfigureAwait(false);
++
++            if (exitCode != 0 || !File.Exists(outputPath))
++            {
++                _logger.LogError("Styled-text subtitle conversion failed with exit code {ExitCode}: {StandardError}", exitCode, converterError);
++                try
++                {
++                    _fileSystem.DeleteFile(outputPath);
++                }
++                catch (FileNotFoundException)
++                {
++                }
++
++                throw new HttpRequestException($"Subtitle conversion failed with exit code {exitCode}.");
++            }
++        }
++
+         private async Task ConvertImageSubtitleToTextInternal(MediaSourceInfo mediaSource, MediaStream subtitleStream, string outputPath, CancellationToken cancellationToken)
+         {
+             // An embedded stream is converted out of the media file itself; an external

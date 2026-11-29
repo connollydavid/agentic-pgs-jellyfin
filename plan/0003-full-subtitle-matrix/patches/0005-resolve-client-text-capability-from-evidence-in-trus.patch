@@ -1,7 +1,7 @@
-From f55a0c16a78dc74d2b002c7ae4042eb4159a3407 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 21:49:13 +0000
-Subject: [PATCH 5/7] resolve client text capability from evidence in trust
+Subject: [PATCH 05/10] resolve client text capability from evidence in trust
  order
 
 ---
@@ -493,6 +493,3 @@ index 5581e493ed..205eeb4355 100644
 +        }
      }
  }
--- 
-2.54.0 (Apple Git-157)
-

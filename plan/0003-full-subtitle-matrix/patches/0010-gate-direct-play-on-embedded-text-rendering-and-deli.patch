@@ -1,0 +1,178 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 22:05:06 +0000
+Subject: [PATCH 10/10] gate direct play on embedded-text rendering and deliver
+ unselected convertible tracks as HLS
+
+The Apple TV operator run found two failures. First: the MatrixTTML
+direct play carried the selected TTML track embedded in the file, which
+the AVPlayer renders never - the subtitles vanished. The capability table
+now distinguishes clients that render embedded text (the web) from those
+that render only the HLS renditions (the AVPlayer class), and a direct
+play whose selected embedded track the renderer cannot show is forced
+into the transcode, where the renditions serve. Second: transpxsub with
+nothing selected resolved SubtitleMethod=Encode, which burns in nothing
+and offers no conversions; a container with a convertible bitmap track
+and no selection now delivers HLS so the renditions are advertised and
+selectable client-side.
+---
+ .../Dlna/ClientTextCapability.cs              | 39 +++++++++++++++
+ MediaBrowser.Model/Dlna/StreamBuilder.cs      | 50 ++++++++++++++++++-
+ .../Dlna/SubtitleMatrixTests.cs               | 13 +++++
+ 3 files changed, 100 insertions(+), 2 deletions(-)
+
+diff --git a/MediaBrowser.Model/Dlna/ClientTextCapability.cs b/MediaBrowser.Model/Dlna/ClientTextCapability.cs
+index 8d32f468ec..264bf901bd 100644
+--- a/MediaBrowser.Model/Dlna/ClientTextCapability.cs
++++ b/MediaBrowser.Model/Dlna/ClientTextCapability.cs
+@@ -25,6 +25,18 @@ namespace MediaBrowser.Model.Dlna
+             ("Jellyfin Web", new Version(0, 0, 0))
+         ];
+ 
++        // Clients proven to render subtitle text embedded in the
++        // direct-played container itself. AVPlayer-class clients render
++        // only the HLS WebVTT renditions (the device failure: the
++        // MatrixTTML direct play lost the selected TTML track), so they
++        // are absent from this table.
++        private static readonly (string ClientPrefix, Version VersionFloor)[] MeasuredEmbeddedRenderingClients =
++        [
++            // The web client parses subtitle text with its own subtitle
++            // pipeline, including embedded formats.
++            ("Jellyfin Web", new Version(0, 0, 0))
++        ];
++
+         /// <summary>
+         /// Decide whether this client takes subtitles as text.
+         /// A measured client identity answers on its own; an unknown client
+@@ -64,5 +76,32 @@ namespace MediaBrowser.Model.Dlna
+ 
+             return false;
+         }
++
++        /// <summary>
++        /// Decide whether this client can render a subtitle track embedded
++        /// in the direct-played container. The measured fact for
++        /// AVPlayer-class clients: the player renders only the HLS WebVTT
++        /// renditions, never text tracks embedded in the file, so a direct
++        /// play with a selected embedded subtitle loses it. Clients with
++        /// their own subtitle parsers (the web) render embedded text fine.
++        /// </summary>
++        /// <param name="client">The client name from the auth claims.</param>
++        /// <param name="version">The client version from the auth claims.</param>
++        /// <returns>True when embedded subtitle rendering is measured for this client.</returns>
++        public static bool CanRenderEmbeddedSubtitles(string? client, string? version)
++        {
++            if (Version.TryParse(version, out var parsed))
++            {
++                foreach (var (prefix, floor) in MeasuredEmbeddedRenderingClients)
++                {
++                    if (client?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true && parsed >= floor)
++                    {
++                        return true;
++                    }
++                }
++            }
++
++            return false;
++        }
+     }
+ }
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index b1188d664d..5cdb35e905 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -795,8 +795,25 @@ namespace MediaBrowser.Model.Dlna
+                     {
+                         var subtitleProfile = GetSubtitleProfile(item, subtitleStream, options.Profile.SubtitleProfiles, directPlay.Value, _transcoderSupport, directPlayProfile?.Container, null, options.EnableImageSubtitleConversion, clientAcceptsTextSubtitles);
+ 
+-                        playlistItem.SubtitleDeliveryMethod = subtitleProfile.Method;
+-                        playlistItem.SubtitleFormat = subtitleProfile.Format;
++                        // The renderer's subtitle capability gate: a direct play
++                        // with an embedded text track the renderer cannot show
++                        // loses the subtitles entirely (the measured fact for
++                        // AVPlayer-class clients, call/0004). Force the
++                        // transcode so the converted renditions serve instead.
++                        if (subtitleProfile.Method == SubtitleDeliveryMethod.Embed
++                            && !ClientTextCapability.CanRenderEmbeddedSubtitles(options.ClientName, options.ClientVersion))
++                        {
++                            directPlay = null;
++                            playlistItem.PlayMethod = PlayMethod.Transcode;
++                            transcodeReasons |= TranscodeReason.SubtitleCodecNotSupported;
++                            _logger.LogDebug(
++                                "SubtitleRendererCannotEmbed: direct play would lose the selected subtitle track (renderer cannot render embedded text)");
++                        }
++                        else
++                        {
++                            playlistItem.SubtitleDeliveryMethod = subtitleProfile.Method;
++                            playlistItem.SubtitleFormat = subtitleProfile.Format;
++                        }
+                     }
+                 }
+ 
+@@ -833,6 +850,23 @@ namespace MediaBrowser.Model.Dlna
+                         playlistItem.SubtitleFormat = subtitleProfile.Format;
+                         playlistItem.SubtitleCodecs = [subtitleProfile.Format];
+                     }
++                    else if (options.EnableImageSubtitleConversion && clientAcceptsTextSubtitles)
++                    {
++                        // Nothing selected (the client-side-selection idiom,
++                        // SubtitleStreamIndex=-1) but a convertible bitmap
++                        // track exists in the container: deliver as HLS so
++                        // the converted renditions are advertised in the
++                        // manifest and selectable client-side. The Encode
++                        // fallback would burn in nothing (no track selected)
++                        // and the picker would offer no conversions.
++                        var hasConvertibleTrack = item.MediaStreams.Any(s =>
++                            s.Type == MediaStreamType.Subtitle && s.IsConvertibleBitmapSubtitleStream);
++                        if (hasConvertibleTrack)
++                        {
++                            playlistItem.SubtitleDeliveryMethod = SubtitleDeliveryMethod.Hls;
++                            playlistItem.SubtitleFormat = "vtt";
++                        }
++                    }
+ 
+                     if ((playlistItem.TranscodeReasons & (VideoReasons | TranscodeReason.ContainerBitrateExceedsLimit)) != 0)
+                     {
+@@ -1660,6 +1694,18 @@ namespace MediaBrowser.Model.Dlna
+                         return profile;
+                     }
+ 
++                    // The styled-text conversion: the converter reads ass/ssa
++                    // natively and the converted VTT carries the alignment
++                    // annotation, so a styled track serves as text instead of
++                    // burning in (the burn-in stays the styled delivery when
++                    // the client declares it).
++                    if (allowImageSubtitleConversion
++                        && (string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
++                            || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)))
++                    {
++                        return profile;
++                    }
++
+                     // Bitmap-to-text conversion: the server's subtitle converter can turn a
+                     // census-convertible bitmap stream into the requested text format for
+                     // clients that accept text.
+diff --git a/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+index 358bc30910..7fd9045ee0 100644
+--- a/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
++++ b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+@@ -109,6 +109,19 @@ namespace Jellyfin.Model.Tests
+         // The census's not-convertible class is empty at this revision: xsub
+         // reclassified on the corpus's real DivX sample. Its synthesis
+         // coverage rides the MemberData above (the XSUB case).
++        [Fact]
++        public void CanRenderEmbeddedSubtitles_MatchesTheMeasuredTable()
++        {
++            // The device failure's root cause (the Apple TV operator run):
++            // the AVPlayer-class clients render only the HLS WebVTT
++            // renditions; text embedded in a direct-played file never
++            // renders, so a selected embedded track forces the transcode.
++            // The web client parses embedded text with its own pipeline.
++            Assert.True(ClientTextCapability.CanRenderEmbeddedSubtitles("Jellyfin Web", "10.9.0"));
++            Assert.False(ClientTextCapability.CanRenderEmbeddedSubtitles("Swiftfin tvOS", "1.7.1"));
++            Assert.False(ClientTextCapability.CanRenderEmbeddedSubtitles(null, null));
++        }
++
+         [Theory]
+         [InlineData("PGSSUB", true)]
+         [InlineData("pgssub", true)]

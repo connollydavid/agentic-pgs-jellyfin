@@ -1,7 +1,7 @@
-From 8bb7259debc86da412a60737a6b8a3a7803258cb Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sun, 29 Nov 2026 14:00:14 +0000
-Subject: [PATCH 6/7] negotiate the full subtitle matrix across the census's
+Subject: [PATCH 06/10] negotiate the full subtitle matrix across the census's
  convertible classes
 
 ---
@@ -345,6 +345,3 @@ index 0000000000..c8976d315b
 +        }
 +    }
 +}
--- 
-2.54.0 (Apple Git-157)
-
