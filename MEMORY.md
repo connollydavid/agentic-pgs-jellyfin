@@ -448,6 +448,28 @@
   colors, fonts, outline/shadow, karaoke, motion, drawings — those stay
   the burn-in's domain, which is why the styled tracks keep TWO
   deliveries (the annotated conversion + the burn-in).
+- 2026-11-29 — **The line-scale bug found by the web search.** The
+  WebVTT line percentage counts from the TOP of the video; the ASS
+  MarginV counts from the edge the text is anchored to (the bottom for
+  the bottom row). The fork's margin path emitted line:mv% with the end
+  anchor — the cue's bottom pinned to the TOP of the screen (the exact
+  bug the operator's earlier line:3 observation hinted at; the PlayRes
+  fix had cured the coordinate space but not the edge reference). The
+  fix (fork commit 8d0472cb13): the bottom row's box bottom at
+  100% - MarginV, the top row's box top at MarginV, the middle row at
+  the center. Verified: an2/margins-0 → line:100,end (the video's
+  bottom edge); an9 → line:0,start; an5 → line:50,center; the
+  \pos(960,540)\an5 → line:50,center position:50. The web search also
+  confirmed: WebKit supports the comma forms (line:N,end,
+  position:X,line-left) since 2023 (WebKit bug 168715, resolved), the
+  line:-1 negative form is the snap-to-lines "bottom line" idiom (not
+  needed: the percentages carry the margins), and the region-drop trap
+  (a cue with vertical/line/size settings leaves its region) is
+  irrelevant here — the fork emits no regions. The completeness
+  ledger: align, line (the top-relative scale, the anchor edge),
+  position, size + the inline b/i/u = the full WebVTT-representable
+  set; the colors, fonts, outline/shadow, karaoke, motion, drawings
+  stay the burn-in's.
 - 2026-11-29 — **The geometry pipeline debugged to the end.** Three
   real bugs found and fixed in the chain (fork commit c74910aa5b): (1)
   the text-to-text synthetic header used ASS's 384x288 default PlayRes
