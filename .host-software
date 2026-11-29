@@ -27,7 +27,7 @@
 
 [software "FFmpeg"]
 	url          = https://github.com/connollydavid/FFmpeg.git
-	pin          = 05e925dcf423f25976f1fc7b574e550333750cca
+	pin          = 56f7883e94d07c21db0ff927ef9fa2ef712d901b
 
 # The verification ladder's drivers, project-local (AGENTS.md, reconcile):
 # the lanes this host runs. host-prove is not wired; the deeper rungs are
