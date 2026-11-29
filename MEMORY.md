@@ -356,4 +356,27 @@
   work), so the same digest is computable in both worlds. The local
   proof server is running with the matrix build for the device proof,
   which still waits for the operator.
+- 2026-11-29 — **The corpus closed the census's gaps with real samples.**
+  Found on the public vaults (the FATE suite, the mplayer samples, the
+  ffmpeg samples): the real DivX XSUB sample (ticket3247's
+  transpxsub.avi: six digit bitmaps at six alignments, the OCR read
+  them ALL) — xsub RECLASSIFIED bitmap-convertible, the not-convertible
+  class emptied, and the round-trip gate substitutes the real sample
+  for the impossible synthetic fixture; the real Swedish teletext
+  capture (ticket4165's dvbteletext.ts: 20 cues of live Finnish
+  teletext via txt_format=ass) — the teletext text path PROVEN on a
+  real broadcast; the real BBC dvbsub capture (197 cues of live UK
+  subtitles through the OCR). The ARIB deferral sharpened but stays:
+  the FATE arib samples are clear/ruby test stubs (no events through
+  libaribb24) and the vault's broadcast capture lacks the PMT
+  data-component descriptors the TS demuxer's mapping requires. The
+  census now reads: 24 decoders, 20 native-text, 4 bitmap-convertible,
+  0 not-convertible, no absences. The corpus lives at
+  plan/0003-full-subtitle-matrix/corpus/ (the small proof files and
+  transpxsub.avi committed; the big captures gitignored with the
+  provenance in the README). Gotcha for the sample hunt: the vaults'
+  NAMES lie (the "TT" files are Time Team captures; "textual"
+  dvbsubtitles are character-string-mode dvbsub; the FATE arib samples
+  pair with libaribcaption, not libaribb24) — always ffprobe before
+  believing a filename.
 
