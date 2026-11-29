@@ -242,3 +242,12 @@
     evidence = pins verified after the converter rebuild with libxml2, zvbi and aribb24 (source pin unchanged at 05e925dcf4; the build flags live in the census); digest refreshed
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-28
+
+[receipt "plan/0003#negotiate-the-full-matrix"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter SubtitleMatrix
+    inputs = software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna/StreamBuilder.cs
+    digest = bd487d1c6111b7dae4bf57af37baf3d985ea39e0
+    evidence = 8bb7259deb: MediaStream gains IsConvertibleBitmapFormat/IsConvertibleBitmapSubtitleStream mirroring the census (pgssub, dvbsub, dvdsub; xsub excluded); the conversion gate, the synthesized HLS delivery, the mask, and the rendition advertisement all consume the census class; xsub's upstream text misclassification fixed; suites green (model 811, encoding 114, api 195)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
