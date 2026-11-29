@@ -35,8 +35,8 @@ recorded further down are closed by it. Override the binary with
 
 | decoder | class | disposition |
 |---|---|---|
-| `ass` | native-text | WebVTT via the text path; never burn-in |
-| `ssa` | native-text | WebVTT via the text path; never burn-in |
+| `ass` | native-text | styled text: upstream's deliberate policy burns it in, which preserves the author's positioning and fonts that a VTT conversion would lose. External `.ass` files convert through the stock path where the client can style them. |
+| `ssa` | native-text | styled text: upstream's deliberate policy burns it in, which preserves the author's positioning and fonts that a VTT conversion would lose. External `.ssa` files convert through the stock path where the client can style them. |
 | `srt` | native-text | WebVTT via the text path; never burn-in |
 | `subrip` | native-text | WebVTT via the text path; never burn-in (same codec as `srt`, distinct decoder entry) |
 | `webvtt` | native-text | passes through as VTT; never burn-in |
