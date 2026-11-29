@@ -35,8 +35,8 @@ recorded further down are closed by it. Override the binary with
 
 | decoder | class | disposition |
 |---|---|---|
-| `ass` | native-text | styled text: upstream's deliberate policy burns it in, which preserves the author's positioning and fonts that a VTT conversion would lose. External `.ass` files convert through the stock path where the client can style them. |
-| `ssa` | native-text | styled text: upstream's deliberate policy burns it in, which preserves the author's positioning and fonts that a VTT conversion would lose. External `.ssa` files convert through the stock path where the client can style them. |
+| `ass` | native-text | styled text: two annotated deliveries under the conversion policy: the converted VTT (the fork's geometry annotation: align, the line's anchor edge, position, size from the \an/\pos overrides and the Style/Dialogue margins) and the burn-in (the full author styling: colors, fonts, outline, karaoke, motion, drawings, the parts WebVTT cannot represent per-cue). The converted rendition is annotated "(converted)" in the manifest. |
+| `ssa` | native-text | styled text: the same two annotated deliveries as `ass` (the geometry-annotated conversion and the styling-faithful burn-in). |
 | `srt` | native-text | WebVTT via the text path; never burn-in |
 | `subrip` | native-text | WebVTT via the text path; never burn-in (same codec as `srt`, distinct decoder entry) |
 | `webvtt` | native-text | passes through as VTT; never burn-in |
