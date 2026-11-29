@@ -269,3 +269,12 @@
     evidence = pins verified after the FFmpeg pin bump to 56f7883e94 (the clear-event timing fix); the pin line's doubled tail (an editing artifact L introduced and the tool's publication check caught) removed; digest refreshed
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-29
+
+[receipt "plan/0003#make-the-vtt-output-faithful"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    digest = aaf640d7a917cd722706e0bbcb0cc5a4f9bf69d7
+    evidence = vtt-golden.sh green (findings/vtt-golden.vtt): cue timings reproduce the source exactly through bitmap->OCR->srt->vtt including the last cue; no ASS override tags reach VTT cues; fork commit 56f7883e94 (blank events pass through, the OCR path flushes on the clear's pts); matrix round trips + census gates green
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
