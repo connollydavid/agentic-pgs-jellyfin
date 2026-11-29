@@ -448,6 +448,22 @@
   colors, fonts, outline/shadow, karaoke, motion, drawings — those stay
   the burn-in's domain, which is why the styled tracks keep TWO
   deliveries (the annotated conversion + the burn-in).
+- 2026-11-29 — **The geometry pipeline debugged to the end.** Three
+  real bugs found and fixed in the chain (fork commit c74910aa5b): (1)
+  the text-to-text synthetic header used ASS's 384x288 default PlayRes
+  — the line percentages annotated in the WRONG coordinate space
+  (line:3,end = the cue's bottom at the TOP of a 1080p screen); the
+  header now uses the video's dimensions; (2) the PlayRes parse itself
+  had the same one-past-the-space off-by-one as the Alignment parse;
+  (3) the decoder-built rect's ass is the dialogue FIELD LIST without
+  the "Dialogue:" tag (ff_ass_get_dialog emits the fields directly) —
+  the margin parse gated on the prefix never ran. The final verified
+  form: the OCR'd cues → "align:center line:0,end position:50
+  size:100" (the zero margins of the generated dialogue: the full
+  width, the bottom edge). The golden updated to the CURRENT truth and
+  all three gates green. The remaining honest limitation unchanged:
+  jellyfin's HLS segmentation still drops the cue settings in the
+  segments (upstream).
 - 2026-11-29 — The matrix-tests receipt re-recorded at its run's
   revision (the host lanes' judge resolves revisions strictly; a "?"
   revision reads as never-discharged). Both CI lanes green at the
