@@ -19,7 +19,7 @@ subtitle tracks, one per matrix class:
 
 Eighteen cues over 60 seconds (the same three sentences every 10 seconds,
 at :00/:03/:06.25 of each block). The cue timings are exact: the text
-appears on the cue's start and disappears at the cue's own end — never 5
+appears on the cue's start and disappears at the cue's own end, never 5
 seconds late, never overlapping the next cue.
 
 ## The steps

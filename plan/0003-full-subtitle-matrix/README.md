@@ -86,7 +86,7 @@ per-client policy table that turns detection into delivery. Recorded as
 
 - depends: #design-the-client-detection
 - verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
-- inputs: software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna/ClientTextCapability.cs
+- inputs: plan/0003-full-subtitle-matrix/patches/0005-resolve-client-text-capability-from-evidence-in-trus.patch
 
 Client capability resolution on the `pgs-to-text` branch: reconcile the
 declared profile with client identity and version into the policy table's
@@ -98,7 +98,7 @@ measured facts (SwiftFin 1.7.1 tvOS declares `pgssub/Encode` yet renders
 
 - depends: #implement-the-client-detection, #prove-fork-round-trips-per-format
 - verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter SubtitleMatrix
-- inputs: software/jellyfin/pgs-to-text/MediaBrowser.Model/Dlna/StreamBuilder.cs
+- inputs: plan/0003-full-subtitle-matrix/patches/0006-negotiate-the-full-subtitle-matrix-across-the-census.patch
 
 StreamBuilder and the rendition advertisement disposition every format in the
 census per the detection policy: convert, mask, pass through, or fall back.
