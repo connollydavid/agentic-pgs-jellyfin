@@ -43,7 +43,7 @@ feature series:
 2. The clear-event timing: blank subtitle events are real decoded
    events (HDMV CLEARs). The converter passes them through and ends
    each OCR run at the clear's pts, so the bitmap-to-text round trip
-   reproduces the source timings exactly, including the last cue.
+   reproduces the source timings exactly, the last cue included.
 
 Both are fftools-side (the conversion utility layer the fork added);
 no core ffmpeg behaviour changes. The blank-event pass-through touches
