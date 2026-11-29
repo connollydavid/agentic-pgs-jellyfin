@@ -431,3 +431,66 @@
     evidence = re-derived 2026-11-29
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-29
+
+[receipt "plan/0002#pin-the-sources"]
+    disposition = done
+    verify = host-lifecycle software --check .
+    inputs = .host-software
+    digest = 8ca83b2a35938025d2a652a0c437646402ece297
+    evidence = pins verified after the FFmpeg pin bump to ea347c1d04 (the WebVTT alignment annotation); digest refreshed
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = eb7cfafb983ed78b07337de45ec0a7bf43bff148
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = 329ad567f4760c1d64c55fb5834bd9bcc5df48a1
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#implement-the-client-detection"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
+    inputs = plan/0003-full-subtitle-matrix/patches/0005-resolve-client-text-capability-from-evidence-in-trus.patch
+    digest = 716e48d012ad9410f92c5eef7f5842d3048cc0d9
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#negotiate-the-full-matrix"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter SubtitleMatrix
+    inputs = plan/0003-full-subtitle-matrix/patches/0006-negotiate-the-full-subtitle-matrix-across-the-census.patch
+    digest = 339978c06ff5b71274c8b654f1ba950c5d7006b3
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#make-the-vtt-output-faithful"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    digest = 5fb6a211f3b04e6aacfd1c9777c300160e59596e
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
