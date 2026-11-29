@@ -292,4 +292,27 @@
   PGS decoder drops clear events (object_count=0 returns 1 without
   emitting), so the true end never reaches the OCR path; a decoder
   change would be upstream-facing and needs its own decision.
+- 2026-11-29 — **THE TIMING IS FIXED.** The mystery dissolved the moment
+  the tool's own git calls were trapped with a logging wrapper (a
+  PATH-prepended git that logs + forwards): the wrapper caught TWO
+  things. First, the "the tool hazards where git works" puzzle: L's
+  truncation fix earlier had matched `pin = 56f7883e94` as a SUBSTRING
+  and concatenated the full sha onto the line's surviving tail, so the
+  tool was passing a doubled 63-char sha to git — the tool was RIGHT
+  (the corrupted pin resolves to nothing); the edit tool matches
+  substrings, so oldString must include the whole line. Second, the
+  timing bug itself: frame_encode dropped blank subtitle events
+  (num_rects == 0) into the END-OF-STREAM flush branch, so every PGS
+  CLEAR flushed the buffered OCR run with next_pts=AV_NOPTS_VALUE and
+  the 5000ms fallback won. The clears were arriving all along (the
+  decoder's "return 1" on an empty display set MEANS got_sub=1 with
+  zero rects; L initially misread it as a drop and "fixed" the decoder,
+  then reverted when the dispatch showed the return value IS the
+  got-flag). The fix: blanks pass through do_subtitle_out like any
+  event, and dec_sub_process flushes the buffered run with the CLEAR's
+  pts — the cue's TRUE end. The round trip now reproduces the source
+  timings EXACTLY (0->2.5, 3->5, 6.25->8.75, last cue included), the
+  VTT carries no ASS tags, and the golden gate (findings/vtt-golden.sh
+  + vtt-golden.vtt) pins it. Fork commit 56f7883e94, pushed; the host
+  pin bumped and the recorded-state gate green.
 
