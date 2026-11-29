@@ -392,6 +392,24 @@
   4 bitmap-convertible, 0 not-convertible, no build absences, no
   deferrals left. The naming trap held one last time: the sample's
   "clear" means free-to-air, not a clear event.
+- 2026-11-29 — The device-fixture widened to the TV's declared list
+  (Swiftfin tvOS 1.7.1 declares seven: cc_dec/Embed, ttml/Embed,
+  dvbsub/dvdsub/pgssub/xsub/Encode, vtt/Hls). MatrixTest.mkv grew to
+  seven tracks (srt/ass/ssa/webvtt + pgs/dvb/dvd), MatrixTTML.mp4
+  carries ttml+mov_text, and the corpus's real transpxsub.avi joined
+  the library. Two honest finds in the widening: (1) the census's xsub
+  reclassification had NOT reached the code — IsConvertibleBitmapFormat
+  still excluded it and the real file resolved Encode; the predicate
+  now carries xsub (commit b24adcf679) and the real file resolves Hls;
+  (2) the ASS/SSA tracks resolve Encode because UPSTREAM DELIBERATELY
+  burns in styled text — SupportsSubtitleConversionTo refuses ass/ssa
+  conversion so the author's positioning and fonts survive; L built and
+  then REVERTED an embedded-text conversion branch and its test when
+  the .editorconfig-driven truth showed the policy, and the census's
+  rows now record the styled-text burn-in as the faithful delivery.
+  cc_dec closes by explanation: ATSC captions ride the video's user
+  data and never become a subtitle track, so the picker cannot offer
+  one. The device step remains the operator's.
 - 2026-11-29 — The matrix-tests receipt re-recorded at its run's
   revision (the host lanes' judge resolves revisions strictly; a "?"
   revision reads as never-discharged). Both CI lanes green at the
