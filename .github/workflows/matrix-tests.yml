@@ -39,7 +39,10 @@ jobs:
         run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
       - name: Apply the patch series (the deliverable under test)
         working-directory: software/jellyfin/main
-        run: git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
+        run: |
+          git config user.name "matrix-ci"
+          git config user.email "matrix-ci@localhost"
+          git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -59,11 +62,12 @@ jobs:
         run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
       - name: Materialize the fork worktree at its recorded pin
         run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
-      - name: Install the converter's libraries
+      - name: Install the converter's libraries and the OCR data
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config nasm \
-            libtesseract-dev libass-dev libxml2-dev libzvbi-dev libaribb24-dev
+            libtesseract-dev libass-dev libxml2-dev libzvbi-dev libaribb24-dev \
+            tesseract-ocr-eng fonts-dejavu-core
       - name: Build the fork at its pin (the census's recipe)
         working-directory: software/FFmpeg/main
         run: |
@@ -92,7 +96,10 @@ jobs:
         run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
       - name: Apply the patch series
         working-directory: software/jellyfin/main
-        run: git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
+        run: |
+          git config user.name "matrix-ci"
+          git config user.email "matrix-ci@localhost"
+          git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -101,6 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config nasm \
             libtesseract-dev libass-dev libxml2-dev libzvbi-dev libaribb24-dev \
+            tesseract-ocr-eng fonts-dejavu-core \
             ffmpeg jq curl
       - name: Build the fork at its pin
         working-directory: software/FFmpeg/main
