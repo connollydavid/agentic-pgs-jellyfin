@@ -431,6 +431,23 @@
   them) — the converted FILE carries them, the segments lose them; an
   upstream segmentation fix is needed for the alignment to reach the
   screen. The golden VTT updated to the annotated form.
+- 2026-11-29 — **The full ASS geometry lacuna carried.** The operator:
+  "consider the full lacuna of ASS representable in VTT on AppleTV
+  AVPlayer, we must be complete." The WebVTT lacuna: align, line with
+  its anchor edge, position, size + the inline b/i/u (the stock
+  encoder's callbacks already carry the b/i/u). The fork's annotation
+  (commit 0581e77f6e) now derives the COMPLETE geometry: the inline
+  \an/\pos overrides (\pos normalized against the PlayRes, the anchor
+  edge from the alignment's row: the bottom row = end, the middle =
+  center, the top = start), the Dialogue's margin overrides, the
+  Style's Alignment/MarginL/MarginR/MarginV columns (the positional
+  parse via the Format line), and the ASS-spec defaults otherwise. The
+  verified form: \pos(960,100)\an9 → "line:3,start position:50" on a
+  1920-wide canvas; the margins → "align:center line:3,end
+  position:50 size:94". The NOT-representable (the honest boundary):
+  colors, fonts, outline/shadow, karaoke, motion, drawings — those stay
+  the burn-in's domain, which is why the styled tracks keep TWO
+  deliveries (the annotated conversion + the burn-in).
 - 2026-11-29 — The matrix-tests receipt re-recorded at its run's
   revision (the host lanes' judge resolves revisions strictly; a "?"
   revision reads as never-discharged). Both CI lanes green at the
