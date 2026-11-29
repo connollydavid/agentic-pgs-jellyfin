@@ -346,4 +346,14 @@
   so the same script runs on brew locally and apt in CI. The device
   proof still waits for the operator; the proof server is running
   again on 8096 with the matrix build.
+- 2026-11-29 — **The matrix-tests lane went GREEN** (run 46284082713,
+  13m51s: unit + fork-gates + integration all passing, the IT's 20
+  assertions included), and the host check lane followed. The last
+  structural find: the branch-task digests hash files that exist only
+  in the LOCAL branch worktree, which CI can never see (it materializes
+  at the upstream pin) — the digests now anchor to the PATCH FILES
+  (plan/0003/patches/, host-tracked and content-addressing the branch's
+  work), so the same digest is computable in both worlds. The local
+  proof server is running with the matrix build for the device proof,
+  which still waits for the operator.
 
