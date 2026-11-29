@@ -2,7 +2,8 @@
 # VTT fidelity gate for plan/0003#make-the-vtt-output-faithful.
 #
 # Runs the full fork pipeline on a zero-based fixture: text -> bitmap
-# (PGS) -> OCR text -> WebVTT, then asserts the output against the
+# (PGS) -> OCR text -> WebVTT (the alignment annotated into the cue
+# settings), then asserts the output against the
 # committed golden file: the cue timings must survive exactly and no ASS
 # override tags may reach the VTT cues.  The fixture starts at zero so
 # the pipeline's input rebase is a no-op and the comparison is direct.
