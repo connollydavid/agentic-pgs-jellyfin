@@ -515,3 +515,20 @@
   annotation) committed and the patch series regenerated to 10 patches
   (applies clean onto the pin). IT 30/30; suites green (model 814,
   encoding 114, api 200).
+- 2026-11-29 — The careful review for latent bugs found three, all fixed
+  and receipted. (1) The device-failure IT guard never exercised the
+  renderer gate: its DeviceProfile carried no DirectPlayProfiles, so
+  direct play was impossible anyway and the guard passed trivially. The
+  guard now carries the operator's real profile shape, and the gate
+  fires (SubtitleCodecNotSupported, Hls) while the web client keeps its
+  direct play. (2) The "(converted)" annotation fired with the converter
+  unconfigured, when the rendition serves the stream's own pipeline;
+  gated on the converter configuration, with a negative IT assertion.
+  (3) The TTML rendition 404'd: ffmpeg has no TTML decoder, so neither
+  extraction nor conversion produced a cache. The server now copies the
+  raw XML out of the container (-c:s copy) and parses it to WebVTT
+  in-process (TtmlToVtt); the Mac AVPlayer check proved the measured
+  fact mechanically: a direct play with embedded ttml shows ZERO
+  subtitle options in AVPlayerItem media selection. Renderer-level
+  checker saved at findings/avtextcheck.swift. IT 36/36; suites model
+  814 / encoding 117 / api 200.

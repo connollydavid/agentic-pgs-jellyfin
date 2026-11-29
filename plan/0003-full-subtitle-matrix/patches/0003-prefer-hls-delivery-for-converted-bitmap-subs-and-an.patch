@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 20:53:26 +0000
-Subject: [PATCH 03/10] prefer hls delivery for converted bitmap subs and
+Subject: [PATCH 03/12] prefer hls delivery for converted bitmap subs and
  answer legacy subtitle urls
 
 ---

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sun, 29 Nov 2026 22:05:01 +0000
-Subject: [PATCH 09/10] convert styled text directly to WebVTT and annotate the
+Subject: [PATCH 09/12] convert styled text directly to WebVTT and annotate the
  converted renditions
 
 The styled-text policy: give the client two forms of an ass/ssa track. The

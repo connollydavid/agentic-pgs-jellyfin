@@ -145,12 +145,44 @@ for NAME_IDX in "DVB bitmap track:3" "DVD bitmap track:4"; do
     fi
 done
 
+note "proof 4: the gated TTML play's rendition serves converted WebVTT"
+# The renderer gate (the Apple TV operator run's failure 1) forces the
+# MatrixTTML direct play into the transcode; its TTML rendition must then
+# actually serve WebVTT — ffmpeg has no TTML decoder, so the server copies
+# the raw XML and parses it in-process.
+TTML_ITEM=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Name == "MatrixTTML") | .Id' | head -1)
+if [ -n "$TTML_ITEM" ]; then
+    TTML_MS=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Id == "'$TTML_ITEM'") | .MediaSources[0].Id')
+    TTML_IDX=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '[.Items[] | select(.Id == "'$TTML_ITEM'")][0].MediaSources[0].MediaStreams[] | select(.Codec == "ttml") | .Index')
+    TPB=$(api POST "/Items/$TTML_ITEM/PlaybackInfo" '{"DeviceProfile":{"DirectPlayProfiles":[{"Container":"mp4,m4v","AudioCodec":"aac,ac3,alac,eac3,flac","VideoCodec":"h264,mpeg4,hevc","Type":"Video"}],"SubtitleProfiles":[{"Format":"ttml","Method":"Embed"},{"Format":"vtt","Method":"Hls"}],"TranscodingProfiles":[{"Container":"mp4","Type":"Video","VideoCodec":"hevc,h264,mpeg4","AudioCodec":"aac,ac3","Protocol":"hls","EnableSubtitlesInManifest":true,"MinSegments":2,"BreakOnNonKeyFrames":true}],"MaxStreamingBitrate":51116411},"MaxStreamingBitrate":51116411,"MediaSourceId":"'$TTML_MS'","SubtitleStreamIndex":'$TTML_IDX',"UserId":"'$USER_ID'"}')
+    TTURL=$(echo "$TPB" | jq -r '.MediaSources[0].TranscodingUrl // empty')
+    expect "the gated TTML play delivers the renditions" "SubtitleMethod=Hls" "$(printf '%s' "$TTURL" | grep -oE 'SubtitleMethod=[A-Za-z]+' | head -1)"
+    TM3U8=$(api GET "$TTURL")
+    TREND_URI=$(printf '%s' "$TM3U8" | grep "Subtitles/$TTML_IDX/" | head -1 | sed 's/.*URI="\([^"]*\)".*/\1/')
+    TREND_PATH=${TREND_URI#/}
+    TDIR="${TTURL%%\?*}"; TDIR="${TDIR%/*}"
+    TSUBM3U8=$(api GET "$TDIR/$TREND_PATH")
+    # The segment is relative to the sub-playlist's own directory (HTTP
+    # rules); the m3u8 lines end CRLF, so strip the carriage returns.
+    TSEG=$(printf '%s' "$TSUBM3U8" | tr -d '\r' | grep -E '^stream\.vtt' | head -1)
+    TSUBPATH="${TDIR}/$TREND_PATH"
+    TSUBPATH="${TSUBPATH%%\?*}"
+    TSUBDIR="${TSUBPATH%/*}"
+    TVTT=$(api GET "$TSUBDIR/$TSEG")
+    expect "the TTML rendition serves WEBVTT" "WEBVTT" "$TVTT"
+    expect "the TTML rendition carries the fixture's words" "The satellite is in orbit" "$TVTT"
+fi
+
 note "negative control: with the converter cleared, bitmap negotiation returns burn-in"
 echo "$ENC" | jq '.SubtitleConverterPath = ""' > /tmp/enc-matrix-off.json
 api POST /System/Configuration/encoding "$(cat /tmp/enc-matrix-off.json)" >/dev/null
 PB2=$(api POST "/Items/$ITEM_ID/PlaybackInfo" "$TV_BODY")
 PGS_DELIVERY2=$(echo "$PB2" | jq -r '[.MediaSources[0].MediaStreams[] | select(.Type == "Subtitle")][1] | .DeliveryMethod // "unset"')
 expect "without the converter the bitmap stream resolves Encode (today's behavior)" "Encode" "$PGS_DELIVERY2"
+TURL2=$(echo "$PB2" | jq -r '.MediaSources[0].TranscodingUrl // empty')
+M3U8_2=$(api GET "$TURL2")
+ANN2=$(printf '%s' "$M3U8_2" | grep -c '(converted)' || true)
+expect "without the converter the styled renditions do not claim converted" "0" "$ANN2"
 api POST /System/Configuration/encoding "$(cat /tmp/enc-matrix.json)" >/dev/null
 
 note "device-failure guards (the Apple TV operator run's findings)"
@@ -163,7 +195,7 @@ TTML_ITEM=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSo
 if [ -n "$TTML_ITEM" ]; then
     TTML_MS=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '.Items[] | select(.Id == "'$TTML_ITEM'") | .MediaSources[0].Id')
     TTML_IDX=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources" | jq -r '[.Items[] | select(.Id == "'$TTML_ITEM'")][0].MediaSources[0].MediaStreams[] | select(.Codec == "ttml") | .Index')
-    TPB=$(api POST "/Items/$TTML_ITEM/PlaybackInfo" '{"DeviceProfile":{"SubtitleProfiles":[{"Format":"cc_dec","Method":"Embed"},{"Format":"ttml","Method":"Embed"},{"Format":"pgssub","Method":"Encode"},{"Format":"xsub","Method":"Encode"},{"Format":"vtt","Method":"Hls"}],"TranscodingProfiles":[{"Container":"mp4","Type":"Video","VideoCodec":"hevc,h264,mpeg4","AudioCodec":"aac,ac3","Protocol":"hls","EnableSubtitlesInManifest":true,"MinSegments":2,"BreakOnNonKeyFrames":true}],"MaxStreamingBitrate":51116411},"MaxStreamingBitrate":51116411,"MediaSourceId":"'$TTML_MS'","SubtitleStreamIndex":'$TTML_IDX',"UserId":"'$USER_ID'"}')
+    TPB=$(api POST "/Items/$TTML_ITEM/PlaybackInfo" '{"DeviceProfile":{"DirectPlayProfiles":[{"Container":"mp4,m4v","AudioCodec":"aac,ac3,alac,eac3,flac","VideoCodec":"h264,mpeg4,hevc","Type":"Video"},{"Container":"mov","AudioCodec":"aac,ac3,alac,eac3,mp3,pcm_s16be,pcm_s16le,pcm_s24be,pcm_s24le","VideoCodec":"h264,mjpeg,mpeg4,hevc","Type":"Video"}],"SubtitleProfiles":[{"Format":"cc_dec","Method":"Embed"},{"Format":"ttml","Method":"Embed"},{"Format":"pgssub","Method":"Encode"},{"Format":"xsub","Method":"Encode"},{"Format":"vtt","Method":"Hls"}],"TranscodingProfiles":[{"Container":"mp4","Type":"Video","VideoCodec":"hevc,h264,mpeg4","AudioCodec":"aac,ac3","Protocol":"hls","EnableSubtitlesInManifest":true,"MinSegments":2,"BreakOnNonKeyFrames":true}],"MaxStreamingBitrate":51116411},"MaxStreamingBitrate":51116411,"MediaSourceId":"'$TTML_MS'","SubtitleStreamIndex":'$TTML_IDX',"UserId":"'$USER_ID'"}')
     TTML_STATIC_URL=$(echo "$TPB" | jq -r '.MediaSources[0].TranscodingUrl // ""')
     TTML_STATIC_COUNT=$(printf '%s' "$TTML_STATIC_URL" | grep -c 'Static=true' || true)
     expect "the selected TTML track does NOT direct-play on the AVPlayer client (the renderer cannot embed-render)" "0" "$TTML_STATIC_COUNT"

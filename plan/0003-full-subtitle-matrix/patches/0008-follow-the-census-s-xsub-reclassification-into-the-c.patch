@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sun, 29 Nov 2026 17:44:56 +0000
-Subject: [PATCH 08/10] follow the census's xsub reclassification into the
+Subject: [PATCH 08/12] follow the census's xsub reclassification into the
  convertible set and record the styled-text burn-in policy
 
 ---

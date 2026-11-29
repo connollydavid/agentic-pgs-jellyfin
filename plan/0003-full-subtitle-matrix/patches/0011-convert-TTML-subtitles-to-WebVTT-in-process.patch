@@ -1,0 +1,312 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 22:42:38 +0000
+Subject: [PATCH 11/12] convert TTML subtitles to WebVTT in-process
+
+The renderer gate's companion hole: an embedded TTML track's rendition
+404s, because ffmpeg has no TTML decoder - neither extraction nor
+conversion can produce a cache, so the rendition the gate forces the
+client into serves nothing. The copy path carries the raw TTML XML out
+of the container (no decode needed), and a server-side parser converts
+the document to WebVTT: cue text, line breaks and times only, the same
+two-forms policy as the styled formats. TTML renditions are annotated
+like the styled ones.
+---
+ .../Subtitles/SubtitleEncoder.cs              |  74 ++++++++++-
+ .../Subtitles/TtmlToVtt.cs                    | 117 ++++++++++++++++++
+ .../Subtitles/TtmlToVttTests.cs               |  63 ++++++++++
+ 3 files changed, 253 insertions(+), 1 deletion(-)
+ create mode 100644 MediaBrowser.MediaEncoding/Subtitles/TtmlToVtt.cs
+ create mode 100644 tests/Jellyfin.MediaEncoding.Tests/Subtitles/TtmlToVttTests.cs
+
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+index 23dd4e1b3a..7758af026c 100644
+--- a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
++++ b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+@@ -223,7 +223,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             if (IsImageSubtitleConversionConfigured()
+                 && (subtitleStream.IsConvertibleBitmapSubtitleStream
+                     || string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
+-                    || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)))
++                    || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)
++                    || string.Equals(subtitleStream.Codec, "ttml", StringComparison.OrdinalIgnoreCase)))
+             {
+                 try
+                 {
+@@ -245,6 +246,21 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+                         };
+                     }
+ 
++                    // TTML has no ffmpeg decoder, so the copy extracts the raw
++                    // XML and the server parses it to WebVTT itself.
++                    if (string.Equals(subtitleStream.Codec, "ttml", StringComparison.OrdinalIgnoreCase))
++                    {
++                        var vttPath = await ConvertTtmlToVtt(mediaSource, subtitleStream, cancellationToken).ConfigureAwait(false);
++
++                        return new SubtitleInfo()
++                        {
++                            Path = vttPath,
++                            Protocol = MediaProtocol.File,
++                            Format = "vtt",
++                            IsExternal = true
++                        };
++                    }
++
+                     var srtPath = await ConvertImageSubtitleToText(mediaSource, subtitleStream, cancellationToken).ConfigureAwait(false);
+ 
+                     return new SubtitleInfo()
+@@ -407,6 +423,62 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             }
+         }
+ 
++        private async Task<string> ConvertTtmlToVtt(MediaSourceInfo mediaSource, MediaStream subtitleStream, CancellationToken cancellationToken)
++        {
++            var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, ".converted.vtt")
++                ?? throw new ResourceNotFoundException($"MediaSource {mediaSource.Id} has no subtitle cache (non-GUID Id, e.g. Live TV stream).");
++
++            using (await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false))
++            {
++                if (!IsCachedSubtitleFresh(outputPath, mediaSource, subtitleStream))
++                {
++                    await ConvertTtmlToVttInternal(mediaSource, subtitleStream, outputPath, cancellationToken).ConfigureAwait(false);
++                }
++            }
++
++            return outputPath;
++        }
++
++        private async Task ConvertTtmlToVttInternal(MediaSourceInfo mediaSource, MediaStream subtitleStream, string outputPath, CancellationToken cancellationToken)
++        {
++            // An embedded stream is copied out of the media file itself; an external
++            // .ttml file is converted from its own file.
++            var inputPath = subtitleStream.IsExternal ? subtitleStream.Path : mediaSource.Path;
++            ArgumentException.ThrowIfNullOrEmpty(inputPath);
++            ArgumentException.ThrowIfNullOrEmpty(outputPath);
++
++            var ttmlPath = Path.ChangeExtension(outputPath, ".ttml");
++            Directory.CreateDirectory(Path.GetDirectoryName(ttmlPath) ?? throw new ArgumentException($"Provided path ({ttmlPath}) is not valid.", nameof(ttmlPath)));
++
++            var converterPath = _serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath;
++            ArgumentException.ThrowIfNullOrEmpty(converterPath);
++
++            // For an embedded stream, map the stream by its absolute index in the container.
++            var mapArg = subtitleStream.IsExternal ? string.Empty : string.Format(CultureInfo.InvariantCulture, " -map 0:{0}", subtitleStream.Index);
++
++            // TTML has no ffmpeg decoder, so copy the raw XML; the WebVTT is
++            // parsed from it in-process.
++            var args = string.Format(CultureInfo.InvariantCulture, "-y -i \"{0}\"{1} -c:s copy \"{2}\"", inputPath.EscapeProcessArgument(), mapArg, ttmlPath.EscapeProcessArgument());
++
++            var (exitCode, converterError) = await RunSubtitleExtractionProcess(args, cancellationToken, converterPath).ConfigureAwait(false);
++
++            if (exitCode != 0 || !File.Exists(ttmlPath))
++            {
++                _logger.LogError("TTML extraction failed with exit code {ExitCode}: {StandardError}", exitCode, converterError);
++                try
++                {
++                    _fileSystem.DeleteFile(ttmlPath);
++                }
++                catch (FileNotFoundException)
++                {
++                }
++
++                throw new HttpRequestException($"Subtitle conversion failed with exit code {exitCode}.");
++            }
++
++            await File.WriteAllTextAsync(outputPath, TtmlToVtt.Convert(await File.ReadAllTextAsync(ttmlPath, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
++        }
++
+         private async Task ConvertImageSubtitleToTextInternal(MediaSourceInfo mediaSource, MediaStream subtitleStream, string outputPath, CancellationToken cancellationToken)
+         {
+             // An embedded stream is converted out of the media file itself; an external
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/TtmlToVtt.cs b/MediaBrowser.MediaEncoding/Subtitles/TtmlToVtt.cs
+new file mode 100644
+index 0000000000..40f4ec4fcb
+--- /dev/null
++++ b/MediaBrowser.MediaEncoding/Subtitles/TtmlToVtt.cs
+@@ -0,0 +1,117 @@
++using System;
++using System.Globalization;
++using System.Linq;
++using System.Text;
++using System.Xml.Linq;
++
++namespace MediaBrowser.MediaEncoding.Subtitles;
++
++/// <summary>
++/// Converts a TTML (timed text XML) document to WebVTT. TTML has no ffmpeg
++/// decoder, so the server converts the copied XML itself: the raw document
++/// is extracted from the container with <c>-c:s copy</c>, then parsed here.
++/// The conversion is text-faithful: cue text, line breaks and times only;
++/// TTML's positioning and styling stay the burn-in delivery's domain, the
++/// same two-forms policy as the styled text formats (call/0003).
++/// </summary>
++public static class TtmlToVtt
++{
++    /// <summary>
++    /// Converts a TTML document to a WebVTT document.
++    /// </summary>
++    /// <param name="ttmlXml">The TTML document's XML.</param>
++    /// <returns>The equivalent WebVTT document.</returns>
++    public static string Convert(string ttmlXml)
++    {
++        var doc = XDocument.Parse(ttmlXml);
++        var sb = new StringBuilder();
++        sb.AppendLine("WEBVTT");
++        sb.AppendLine();
++
++        foreach (var p in doc.Descendants().Where(e => e.Name.LocalName == "p"))
++        {
++            var begin = ParseTime(p.Attribute("begin")?.Value);
++            var end = ParseTime(p.Attribute("end")?.Value);
++            if (begin is null || end is null)
++            {
++                continue;
++            }
++
++            sb.Append(FormatTime(begin.Value))
++                .Append(" --> ")
++                .AppendLine(FormatTime(end.Value));
++            sb.AppendLine(TextOf(p));
++            sb.AppendLine();
++        }
++
++        return sb.ToString();
++    }
++
++    private static string TextOf(XElement p)
++    {
++        var sb = new StringBuilder();
++        AppendText(p, sb);
++        return sb.ToString().Trim();
++    }
++
++    private static void AppendText(XElement node, StringBuilder sb)
++    {
++        foreach (var child in node.Nodes())
++        {
++            if (child is XText text)
++            {
++                sb.Append(text.Value);
++            }
++            else if (child is XElement element)
++            {
++                if (element.Name.LocalName == "br")
++                {
++                    sb.Append('\n');
++                }
++                else
++                {
++                    AppendText(element, sb);
++                }
++            }
++        }
++    }
++
++    private static TimeSpan? ParseTime(string? value)
++    {
++        if (string.IsNullOrWhiteSpace(value))
++        {
++            return null;
++        }
++
++        // TTML offset-time: an optional minute component then seconds
++        // ("12.5s", "1m2.5s").
++        var offset = System.Text.RegularExpressions.Regex.Match(value, "^(?:(\\d+)m)?([\\d.]+)s$");
++        if (offset.Success)
++        {
++            var time = TimeSpan.FromSeconds(double.Parse(offset.Groups[2].Value, CultureInfo.InvariantCulture));
++            if (offset.Groups[1].Success)
++            {
++                time += TimeSpan.FromMinutes(double.Parse(offset.Groups[1].Value, CultureInfo.InvariantCulture));
++            }
++
++            return time;
++        }
++
++        // TTML clock-time: [H+:]MM:SS(.fff).
++        var parts = value.Split(':');
++        if (parts.Length is not (2 or 3))
++        {
++            return null;
++        }
++
++        var seconds = double.Parse(parts[^1], CultureInfo.InvariantCulture);
++        var minutes = double.Parse(parts[^2], CultureInfo.InvariantCulture);
++        var hours = parts.Length == 3 ? double.Parse(parts[0], CultureInfo.InvariantCulture) : 0;
++        return TimeSpan.FromHours(hours) + TimeSpan.FromMinutes(minutes) + TimeSpan.FromSeconds(seconds);
++    }
++
++    private static string FormatTime(TimeSpan t)
++    {
++        return t.ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
++    }
++}
+diff --git a/tests/Jellyfin.MediaEncoding.Tests/Subtitles/TtmlToVttTests.cs b/tests/Jellyfin.MediaEncoding.Tests/Subtitles/TtmlToVttTests.cs
+new file mode 100644
+index 0000000000..984502ccc3
+--- /dev/null
++++ b/tests/Jellyfin.MediaEncoding.Tests/Subtitles/TtmlToVttTests.cs
+@@ -0,0 +1,63 @@
++using System;
++using MediaBrowser.MediaEncoding.Subtitles;
++using Xunit;
++
++namespace Jellyfin.MediaEncoding.Tests.Subtitles;
++
++public static class TtmlToVttTests
++{
++    // The real fixture's document shape (the corpus's MatrixTTML.mp4
++    // extracted with -c:s copy): a default ttml namespace, cues on
++    // <p begin end>, text wrapped in a region-carrying <span>.
++    private const string Sample =
++        """
++        <?xml version="1.0" encoding="utf-8"?>
++        <tt xmlns="http://www.w3.org/ns/ttml"
++            xmlns:tts="http://www.w3.org/ns/ttml#styling"
++            ttp:cellResolution="384 288" xml:lang=""
++            xmlns:ttp="http://www.w3.org/ns/ttml#parameter">
++          <body>
++            <div>
++              <p begin="00:00:00.000" end="00:00:02.500"><span region="Default">The satellite is in orbit.</span></p>
++              <p begin="00:00:03.000" end="00:00:05.000"><span region="Default">Nobody believed<br />the readings.</span></p>
++              <p begin="6.25s" end="8.75s"><span region="Default">Until the sky answered.</span></p>
++            </div>
++          </body>
++        </tt>
++        """;
++
++    [Fact]
++    public static void Convert_ProducesWebVttWithTheCues()
++    {
++        var vtt = TtmlToVtt.Convert(Sample);
++
++        Assert.StartsWith("WEBVTT", vtt, StringComparison.Ordinal);
++        Assert.Contains("00:00:00.000 --> 00:00:02.500", vtt, StringComparison.Ordinal);
++        Assert.Contains("The satellite is in orbit.", vtt, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public static void Convert_CarriesLineBreaksAndOffsetTimes()
++    {
++        var vtt = TtmlToVtt.Convert(Sample);
++
++        Assert.Contains("Nobody believed\nthe readings.", vtt, StringComparison.Ordinal);
++        Assert.Contains("00:00:06.250 --> 00:00:08.750", vtt, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public static void Convert_DropsCuesWithoutTimes()
++    {
++        const string noTimes =
++            """
++            <tt xmlns="http://www.w3.org/ns/ttml"><body><div>
++              <p><span>untimed cue</span></p>
++            </div></body></tt>
++            """;
++
++        var vtt = TtmlToVtt.Convert(noTimes);
++
++        Assert.Equal("WEBVTT" + Environment.NewLine + Environment.NewLine, vtt);
++        Assert.DoesNotContain("untimed cue", vtt, StringComparison.Ordinal);
++    }
++}

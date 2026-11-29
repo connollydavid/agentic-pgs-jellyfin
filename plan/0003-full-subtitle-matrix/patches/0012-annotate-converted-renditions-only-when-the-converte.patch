@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 22:42:38 +0000
+Subject: [PATCH 12/12] annotate converted renditions only when the converter
+ is configured
+
+The styled and TTML renditions carry the '(converted)' annotation, but
+without the converter configured the rendition serves the stream's own
+styling pipeline, so the annotation would be a lie. Gate the annotation
+on the converter configuration the rendition list is already built
+under.
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index 05a10456d7..aef1737cf9 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -223,7 +223,7 @@ public class DynamicHlsHelper
+ 
+         if (!string.IsNullOrWhiteSpace(subtitleGroup))
+         {
+-            AddSubtitles(state, subtitleStreams, builder, _httpContextAccessor.HttpContext.User);
++            AddSubtitles(state, subtitleStreams, builder, _httpContextAccessor.HttpContext.User, allowImageSubtitleConversion);
+         }
+ 
+         // For DoVi profiles without a compatible base layer (P5 HEVC, P10/bl0 AV1),
+@@ -707,7 +707,7 @@ public class DynamicHlsHelper
+             || hasConvertibleBitmapTrack;
+     }
+ 
+-    private void AddSubtitles(StreamState state, IEnumerable<MediaStream> subtitles, StringBuilder builder, ClaimsPrincipal user)
++    private void AddSubtitles(StreamState state, IEnumerable<MediaStream> subtitles, StringBuilder builder, ClaimsPrincipal user, bool allowImageSubtitleConversion)
+     {
+         if (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Drop)
+         {
+@@ -723,8 +723,10 @@ public class DynamicHlsHelper
+ 
+             // The converted styled tracks are annotated: the rendition's VTT
+             // carries the fork's alignment settings, not the author's exact
+-            // styling, so the picker says which form it serves.
+-            if (stream.Codec is "ass" or "ssa")
++            // styling, so the picker says which form it serves. Without the
++            // converter configured the rendition serves the stream's own
++            // styling pipeline, so the annotation would be a lie.
++            if (allowImageSubtitleConversion && stream.Codec is "ass" or "ssa" or "ttml")
+             {
+                 name += " (converted)";
+             }
