@@ -247,3 +247,19 @@
     recorded = 2026-11-29
     revision = 956e9d0
     conclusion = success
+
+[receipt "ci" "host/matrix-tests"]
+    disposition = done
+    evidence = https://github.com/connollydavid/agentic-pgs-jellyfin/actions/runs/46312683791
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+    revision = 2449433
+    conclusion = success
+
+[receipt "ci" "host/check"]
+    disposition = done
+    evidence = https://github.com/connollydavid/agentic-pgs-jellyfin/actions/runs/46312707510
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+    revision = 6e758d7
+    conclusion = success
