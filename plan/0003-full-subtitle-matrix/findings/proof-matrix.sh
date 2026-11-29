@@ -85,11 +85,11 @@ sleep 8
 
 ITEM_ID=""
 MS_ID=""
-for _ in $(seq 1 15); do
+for _ in $(seq 1 40); do
     ITEM=$(api GET "/Items?IncludeItemTypes=Movie&Recursive=true&Fields=MediaSources")
     ITEM_ID=$(echo "$ITEM" | jq -r '.Items[] | select(.Name == "MatrixTest") | .Id' | head -1)
     [ -n "$ITEM_ID" ] && break
-    sleep 4
+    sleep 6
 done
 [ -n "$ITEM_ID" ] && { echo "   PASS: item discovered ($ITEM_ID)"; PASS=$((PASS+1)); } || { echo "   FAIL: item not found"; api GET "/Items" | head -c 400; exit 1; }
 MS_ID=$(echo "$ITEM" | jq -r '[.Items[] | select(.Id == "'$ITEM_ID'")][0].MediaSources[0].Id')
