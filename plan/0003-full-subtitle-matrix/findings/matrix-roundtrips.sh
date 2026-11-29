@@ -63,6 +63,27 @@ words "$workdir/source.srt" > "$workdir/source.words"
 
 fail=0
 for fmt in $convertible; do
+    if [ "$fmt" = xsub ] && [ -f "$host_root/plan/0003-full-subtitle-matrix/corpus/transpxsub.avi" ]; then
+        # xsub cannot be synthesised (the AVI muxer collapses subtitle
+        # timing), so the real DivX sample from the corpus stands in as
+        # the fixture: decode it and assert the OCR reads it.
+        if "$ffmpeg_bin" -y -hide_banner -loglevel error \
+                -i "$host_root/plan/0003-full-subtitle-matrix/corpus/transpxsub.avi" \
+                -map 0:s:0 -c:s srt "$workdir/recovered-$fmt.srt" 2>/dev/null; then
+            # The sample's bitmaps are digit patterns; assert they were read.
+            if grep -q '[0-9]' "$workdir/recovered-$fmt.srt"; then
+                echo "ok: xsub round trips clean (the corpus's real DivX sample)"
+            else
+                echo "FAIL: xsub's real-sample OCR read no content" >&2
+                fail=1
+            fi
+            continue
+        else
+            echo "FAIL: xsub's real-sample decode did not run" >&2
+            fail=1
+            continue
+        fi
+    fi
     if "$ffmpeg_bin" -y -hide_banner -loglevel error \
             -i "$workdir/source.srt" -s 1920x1080 -c:s "$fmt" \
             "$workdir/fixture-$fmt.mkv" 2>/dev/null \

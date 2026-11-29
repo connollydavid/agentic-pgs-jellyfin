@@ -1,0 +1,14 @@
+# The big broadcast captures: local-only (the sources are on the public
+# sample vaults; the proof outputs are committed instead).
+bbc-dvbsub.ts
+channel4-teletext.ts
+dvbteletext.ts
+dvbtextualsubtitles.ts
+loewe.ts
+teletextsubtitles.ts
+arib-captions.ts
+aribcaption_clear.ts
+aribcaption_ruby.ts
+arib-clear.ass
+aribcaption_ruby.ass
+aribcaption_clear.ass

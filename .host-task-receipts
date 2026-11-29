@@ -296,3 +296,66 @@
     evidence = the digest anchors to the patch series: 0006; the suites' green state unchanged
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-29
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = ecdc7b8567bc1a1cf77314edcd3326837bf164ae
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = 329ad567f4760c1d64c55fb5834bd9bcc5df48a1
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#implement-the-client-detection"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
+    inputs = plan/0003-full-subtitle-matrix/patches/0005-resolve-client-text-capability-from-evidence-in-trus.patch
+    digest = 716e48d012ad9410f92c5eef7f5842d3048cc0d9
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#negotiate-the-full-matrix"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter SubtitleMatrix
+    inputs = plan/0003-full-subtitle-matrix/patches/0006-negotiate-the-full-subtitle-matrix-across-the-census.patch
+    digest = 339978c06ff5b71274c8b654f1ba950c5d7006b3
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#make-the-vtt-output-faithful"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    digest = aaf640d7a917cd722706e0bbcb0cc5a4f9bf69d7
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = 329ad567f4760c1d64c55fb5834bd9bcc5df48a1
+    evidence = all four census-convertible formats round trip: pgssub, dvbsub, dvdsub synthetically; xsub through the corpus's real DivX sample (transpxsub.avi, ticket3247: six digit bitmaps all read); the real-world corpus added (the BBC dvbsub: 197 cues; the Swedish teletext: 20 cues)
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29

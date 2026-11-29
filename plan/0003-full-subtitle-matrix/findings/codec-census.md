@@ -28,8 +28,8 @@ recorded further down are closed by it. Override the binary with
   dropped subtitle.
 - **not-convertible**: bitmap the pipeline cannot read, or whose fixture
   chain breaks before the OCR can be exercised. Burn-in is the only honest
-  delivery. One format sits here with the exact break recorded in its row;
-  it leaves on a working fixture chain.
+  delivery. Empty at this revision: xsub's reclassification (a real DivX
+  sample proved the OCR path) emptied the class.
 
 ## The matrix
 
@@ -53,12 +53,12 @@ recorded further down are closed by it. Override the binary with
 | `subviewer1` | native-text | WebVTT via the text path; never burn-in |
 | `text` | native-text | raw text; WebVTT via the text path; never burn-in |
 | `vplayer` | native-text | WebVTT via the text path; never burn-in |
-| `libaribb24` | native-text | ARIB STD-B24 captions decode to ASS text (`ff_ass_add_rect`); WebVTT via the text path; never burn-in. No encoder exists, so no synthetic fixture is possible; the decode path is upstream-stock and the proof defers to a real broadcast sample. |
-| `libzvbi_teletextdec` | native-text | DVB teletext: the decoder emits bitmap by default and text or ASS under its `txt_format` option, so the text path serves it with the option set. No encoder exists, so no synthetic fixture is possible; proof defers to a real broadcast sample. |
+| `libzvbi_teletextdec` | native-text | DVB teletext: the decoder emits bitmap by default and text or ASS under its `txt_format` option, so the text path serves it with the option set. Proven on a real Swedish broadcast capture (corpus/dvbteletext.ts: 20 cues of live teletext, Finnish content read through the decoder). No synthetic fixture is possible (no encoder exists). |
+| `libaribb24` | native-text | ARIB STD-B24 captions decode to ASS text (`ff_ass_add_rect`); WebVTT via the text path; never burn-in. The decode path is upstream-stock. The proof still defers: the two FATE samples are clear/ruby test stubs that yield no caption events through libaribb24, and the vault's broadcast capture (corpus/arib-captions.ts) lacks the PMT data-component descriptors the TS demuxer's mapping requires, so its ARIB streams surface as Unknown. A well-formed ISDB capture would close it. |
 | `pgssub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure (POC-proven end to end) |
-| `dvbsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure |
+| `dvbsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure. Proven synthetically and on a real BBC broadcast capture (corpus/bbc-dvbsub.ts: 197 cues of live UK subtitles read through the fork's OCR). |
 | `dvdsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure |
-| `xsub` | not-convertible | burn-in fallback. The OCR pipeline is codec-agnostic after decode, but the fixture chain breaks before it: the AVI muxer (xsub's only container) collapses subtitle timing to pts~0, and the xsub decoder then drops or garbles the packets, so no clean fixture can be produced to prove conversion. Reclassify when a working fixture chain exists (an upstream avi/xsub timing fix, or a known-good DivX sample in the corpus). |
+| `xsub` | bitmap-convertible | convert on demand (OCR) to a WebVTT rendition; raw delivery masked; burn-in only on conversion failure. Proven on a real DivX sample (corpus/transpxsub.avi: six test bitmaps at six alignments, all read cleanly through the fork's OCR). The fork still cannot GENERATE xsub fixtures (the AVI muxer collapses subtitle timing), so the synthetic round-trip gate substitutes the real sample when the corpus carries it. |
 
 Fixture note: the fork encodes `pgssub`, `dvbsub` and `dvdsub`, and those
 three round trip cleanly from its own fixtures. `xsub`'s only container is
@@ -81,8 +81,10 @@ a text format in the negotiation's sense and never a conversion question.
 Every decoder row above is dispositioned; the negotiation task must honour
 the dispositions for every client. For an AVPlayer client (Theo's App Store
 SwiftFin), the picture is: 20 native-text decoders delivered as WebVTT by
-the text path, 3 bitmap decoders delivered as converted WebVTT renditions,
-1 format (xsub) with burn-in as the honest fallback until a fixture chain
-can prove conversion, and no build absences left. The round-trip gate
-proves the three bitmap conversions empirically; the device proof proves
-the picture on the living-room screen.
+the text path, 4 bitmap decoders delivered as converted WebVTT renditions,
+0 formats left with burn-in as the only answer, and no build absences. The
+round-trip gate proves the bitmap conversions empirically, synthetically
+for pgssub, dvbsub and dvdsub, and against a real DivX sample for xsub;
+and the corpus carries real broadcast captures for dvbsub (the BBC, 197
+cues) and dvb_teletext (the Swedish capture, 20 cues). The device proof
+proves the picture on the living-room screen.

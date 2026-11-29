@@ -1,0 +1,91 @@
+1
+00:00:03,520 --> 1193:02:50,815
+
+
+2
+00:00:03,560 --> 1193:02:50,855
+
+
+3
+00:00:03,680 --> 1193:02:50,975
+<font face="Monospace">{\an8}Vad\htror\hni? 
+</font>
+
+4
+00:00:03,680 --> 1193:02:50,975
+<font face="Monospace">{\an8}Mitä\harvelette? 
+</font>
+
+5
+00:00:06,280 --> 1193:02:53,575
+
+
+6
+00:00:06,360 --> 1193:02:53,655
+
+
+7
+00:00:06,440 --> 1193:02:53,735
+<font face="Monospace">{\an8}Olen\hasunut\htäällä\h30\hvuotta. 
+</font>
+
+8
+00:00:06,520 --> 1193:02:53,815
+<font face="Monospace">{\an8}Har\hbott\hhär\hi\h30\hår- 
+</font>
+
+9
+00:00:08,360 --> 1193:02:55,655
+
+
+10
+00:00:08,360 --> 1193:02:55,655
+
+
+11
+00:00:08,520 --> 1193:02:55,815
+<font face="Monospace">{\an8}-och\hvet\hhur\hde\hska\hse\hut. 
+</font>
+
+12
+00:00:08,520 --> 1193:02:55,815
+<font face="Monospace">{\an8}Tiedän,\hmillaisilta\harvoharkot 
+näyttävät. 
+</font>
+
+13
+00:00:13,720 --> 1193:03:01,015
+
+
+14
+00:00:13,760 --> 1193:03:01,055
+
+
+15
+00:00:13,880 --> 1193:03:01,175
+<font face="Monospace">{\an8}De\hser\hinte\hut\hsåhär. 
+</font>
+
+16
+00:00:13,920 --> 1193:03:01,215
+<font face="Monospace">{\an8}Ne\heivät\hnäytä\htältä. 
+</font>
+
+17
+00:00:16,240 --> 1193:03:03,535
+
+
+18
+00:00:16,280 --> 1193:03:03,575
+
+
+19
+00:00:16,400 --> 1193:03:03,695
+<font face="Monospace">{\an8}Om\hKG:s\htacka\hvisar\hsig\hvara\hskräp- 
+</font>
+
+20
+00:00:16,400 --> 1193:03:03,695
+<font face="Monospace">{\an8}Jos\hKG:n\hharkko\hei\holekaan\hhopeaa- 
+</font>
+

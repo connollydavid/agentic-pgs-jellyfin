@@ -15,11 +15,11 @@ tests). The PR shape against [jellyfin/jellyfin](https://github.com/jellyfin/jel
   expensive transcode), the design (the configured sidecar converter
   from [call/0003](../../call/0003-sidecar-subtitle-converter.md); the
   capability resolver from [call/0004](../../call/0004-client-text-capability-detection.md)
-  — measured clients first, declared profiles second, defaults last;
+  (measured clients first, declared profiles second, defaults last;
   the census's per-format dispositions), and the evidence (the suites,
   the three mechanical gates, the 20-assertion integration contract, the
   device attestations).
-- **Tests**: the PR carries its own tests at every level — the matrix
+- **Tests**: the PR carries its own tests at every level: the matrix
   theories, the capability resolver's, the rendition gates', and the
   integration script can be pointed at any test instance.
 - **The default-off switch**: `SubtitleConverterPath` empty keeps
@@ -34,15 +34,16 @@ carries none.
 ## The converter's changes (ffmpeg-devel)
 
 The fork's two new commits travel to ffmpeg-devel as format-patches
-(`ffmpeg/` in the export), riding the fork's conversion feature series:
+(the `ffmpeg/` directory of the export) on top of the fork's conversion
+feature series:
 
 1. The luminance-alpha grayscale map: fixes 4-color sources' OCR
    fidelity (the quantizer spreads one glyph across level entries;
    dominant-entry extraction fragmented the strokes).
 2. The clear-event timing: blank subtitle events are real decoded
-   events (HDMV CLEARs); passing them through and ending OCR runs at
-   the clear's pts makes the bitmap-to-text round trip reproduce the
-   source timings exactly, including the last cue.
+   events (HDMV CLEARs). The converter passes them through and ends
+   each OCR run at the clear's pts, so the bitmap-to-text round trip
+   reproduces the source timings exactly, including the last cue.
 
 Both are fftools-side (the conversion utility layer the fork added);
 no core ffmpeg behaviour changes. The blank-event pass-through touches
