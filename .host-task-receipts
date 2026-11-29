@@ -503,3 +503,12 @@
     evidence = vtt-golden.sh green (the annotated form: the cue settings from the ASS alignment); fork commit ea347c1d04; the styled-text optionality: the server's direct-VTT conversion with the (converted) annotation
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-29
+
+[receipt "plan/0002#pin-the-sources"]
+    disposition = done
+    verify = host-lifecycle software --check .
+    inputs = .host-software
+    digest = 0baf4d67dccb3b5820a5414140a7a259f32640c3
+    evidence = pins verified after the FFmpeg pin bump to 0581e77f6e (the full ASS geometry lacuna in WebVTT settings); digest refreshed
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
