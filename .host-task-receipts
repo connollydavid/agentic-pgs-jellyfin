@@ -359,3 +359,39 @@
     evidence = all four census-convertible formats round trip: pgssub, dvbsub, dvdsub synthetically; xsub through the corpus's real DivX sample (transpxsub.avi, ticket3247: six digit bitmaps all read); the real-world corpus added (the BBC dvbsub: 197 cues; the Swedish teletext: 20 cues)
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-29
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = 29ac024b660620627f696c3ce56988cce67d3008
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = 329ad567f4760c1d64c55fb5834bd9bcc5df48a1
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29
+
+[receipt "plan/0003#make-the-vtt-output-faithful"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    digest = aaf640d7a917cd722706e0bbcb0cc5a4f9bf69d7
+    evidence = re-derived 2026-11-29
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-29

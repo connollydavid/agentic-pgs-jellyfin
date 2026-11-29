@@ -9,6 +9,11 @@ Real-world files backing the census's proofs. The sources:
   (a Swedish broadcast; the teletext proof: 20 cues via txt_format=ass)
 - `bbc-dvbsub.ts`: samples.mplayerhq.hu, sub/dvbsub
   (a live BBC capture; the dvbsub proof: 197 cues through the OCR)
+- `channel21_clear.ts`: streams.videolan.org/streams/ts/ARIB/japan
+  (a live Japanese ISDB broadcast; the arib_caption proof: real captions
+  with ruby annotations and gaiji symbols decoded through the fork's
+  libaribb24; the proof outputs arib-real.ass and arib-real.srt are
+  committed, the 39MB capture is not)
 - `dvbtextualsubtitles.ts`, `channel4-teletext.ts`, `teletextsubtitles.ts`,
   `loewe.ts`, `arib-captions.ts`: supplementary captures
   (dvbtextualsubtitles is character-string-mode dvbsub; the "TT" files
