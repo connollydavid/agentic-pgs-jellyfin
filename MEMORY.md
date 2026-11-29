@@ -379,6 +379,19 @@
   dvbsubtitles are character-string-mode dvbsub; the FATE arib samples
   pair with libaribcaption, not libaribb24) — always ffprobe before
   believing a filename.
+- 2026-11-29 — **The arib_caption gap closed.** The web search found the
+  libaribcaption patch thread's own test samples
+  (streams.videolan.org/streams/ts/ARIB/japan/ — the author's named
+  captures); channel21_clear.ts (39MB, a live Japanese ISDB broadcast)
+  maps through the fork's TS demuxer (the PMT carries the data-component
+  descriptors the vault's other capture lacked) and the fork's
+  libaribb24 decoder emitted REAL captions: ありがとうございます。 with
+  the ruby annotation （彩） and the ♬〜 gaiji symbol; the ass and srt
+  proof outputs are committed, the capture is gitignored. The census's
+  final state: EVERY decoder row proven — 24 decoders, 20 native-text,
+  4 bitmap-convertible, 0 not-convertible, no build absences, no
+  deferrals left. The naming trap held one last time: the sample's
+  "clear" means free-to-air, not a clear event.
 - 2026-11-29 — The matrix-tests receipt re-recorded at its run's
   revision (the host lanes' judge resolves revisions strictly; a "?"
   revision reads as never-discharged). Both CI lanes green at the
