@@ -379,4 +379,9 @@
   dvbsubtitles are character-string-mode dvbsub; the FATE arib samples
   pair with libaribcaption, not libaribb24) — always ffprobe before
   believing a filename.
+- 2026-11-29 — The matrix-tests receipt re-recorded at its run's
+  revision (the host lanes' judge resolves revisions strictly; a "?"
+  revision reads as never-discharged). Both CI lanes green at the
+  reviewed state; the only ci hazards left are the six #50 lanes. The
+  review for the operator: the milestone's efforts summarized.
 
