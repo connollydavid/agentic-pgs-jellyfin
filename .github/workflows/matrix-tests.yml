@@ -45,7 +45,9 @@ jobs:
           git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          # The version the local suites run green on; newer SDK minors
+          # sharpen the analyzers and flag stock jellyfin code (CA1860).
+          dotnet-version: 10.0.404
       - name: Unit tests (model / media encoding / api)
         run: |
           dotnet test software/jellyfin/main/tests/Jellyfin.Model.Tests
@@ -102,7 +104,7 @@ jobs:
           git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.404
       - name: Install the converter's libraries and the main ffmpeg
         run: |
           sudo apt-get update
