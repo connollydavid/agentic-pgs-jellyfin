@@ -470,6 +470,14 @@
   position, size + the inline b/i/u = the full WebVTT-representable
   set; the colors, fonts, outline/shadow, karaoke, motion, drawings
   stay the burn-in's.
+- 2026-11-29 — The runner's failures taught two process facts: (1) the
+  LOCAL golden can go stale relative to the fork's binary (L's local
+  golden.sh run passed against a stale binary — the runner's diff
+  exposed the drift; always re-run the gates locally AFTER the pin
+  bump); (2) the IT's item discovery on the runner needs a wider
+  window (the fresh-db migrations + scan outran 60s; widened to
+  40 tries x 6s = 240s). The golden updated to the runner-confirmed
+  line:100,end form (the fix live on both platforms).
 - 2026-11-29 — **The geometry pipeline debugged to the end.** Three
   real bugs found and fixed in the chain (fork commit c74910aa5b): (1)
   the text-to-text synthetic header used ASS's 384x288 default PlayRes
