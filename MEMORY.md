@@ -268,4 +268,28 @@
   the muxer entirely and may reclassify xsub. Also learned: the census
   gate catches duplicates (L accidentally duplicated the webvtt row
   inserting the new ones; the gate failed before it could land).
+- 2026-11-29 — The VTT-fidelity task is IN PROGRESS, not done; do not
+  trust a receipt for it until the golden VTTs pass. What is pinned:
+  the fork's own webvtt encoder STRIPS the an2 tags (the VTT text is
+  clean); the STARTS are faithful (the earlier -1s shift was the CLI's
+  input rebase, applied symmetrically on both sides); the defect is the
+  ENDS: every OCR cue lands at exactly 5000ms (packets verified with
+  ffprobe -show_packets: duration_time=5.000000 on all three). The 5s
+  is flush_ocr_dedup's fallback (the PGS decoder reports
+  end_display_time=UINT32_MAX by the HDMV model, so the end comes from
+  the next event's pts, falling back to 5000 when next_pts is not
+  usable). THE MYSTERY, half-pinned with debug logs (kept in the fork's
+  uncommitted worktree edits, ffmpeg_dec_sub.c): the change-site flush
+  logs correct arguments (sub->pts=3000000, run_pts=0) and the flush's
+  own log prints run_pts=3000000 next_pts=NOPTS — the values inside the
+  flush do not match the call, and the next_pts arrives as AV_NOPTS_VALUE
+  everywhere. Next moves: instrument the flush's entry (print the param
+  at function entry, before any branch), check for a second flush
+  caller (only ffmpeg_enc.c:930 is known), and suspect the decoder
+  thread boundary. The same-pts guard L added (same-instant re-renders
+  replace the buffered run instead of flushing) is correct regardless
+  and stays. The last cue's end may honestly remain the fallback: the
+  PGS decoder drops clear events (object_count=0 returns 1 without
+  emitting), so the true end never reaches the OCR path; a decoder
+  change would be upstream-facing and needs its own decision.
 
