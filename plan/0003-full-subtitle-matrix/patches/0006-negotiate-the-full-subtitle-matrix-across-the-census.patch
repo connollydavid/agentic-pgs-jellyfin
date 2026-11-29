@@ -1,0 +1,350 @@
+From 8bb7259debc86da412a60737a6b8a3a7803258cb Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 14:00:14 +0000
+Subject: [PATCH 6/7] negotiate the full subtitle matrix across the census's
+ convertible classes
+
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs      |   2 +-
+ Jellyfin.Api/Helpers/MediaInfoHelper.cs       |   2 +-
+ .../Subtitles/SubtitleEncoder.cs              |   4 +-
+ MediaBrowser.Model/Dlna/StreamBuilder.cs      |   8 +-
+ MediaBrowser.Model/Entities/MediaStream.cs    |  50 +++++-
+ .../Dlna/SubtitleMatrixTests.cs               | 164 ++++++++++++++++++
+ 6 files changed, 221 insertions(+), 9 deletions(-)
+ create mode 100644 tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index 3e3d691d0f..fe2d653558 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -205,7 +205,7 @@ public class DynamicHlsHelper
+         // Converted bitmap tracks are advertised whenever the conversion policy is on,
+         // so a client that selects subtitles after PlaybackInfo still finds them in the
+         // manifest and can pick them natively.
+-        var hasConvertibleBitmapTrack = allowImageSubtitleConversion && subtitleStreams.Any(i => i.IsPgsSubtitleStream);
++        var hasConvertibleBitmapTrack = allowImageSubtitleConversion && subtitleStreams.Any(i => i.IsConvertibleBitmapSubtitleStream);
+ 
+         var subtitleGroup = ShouldAdvertiseSubtitleGroup(
+             subtitleStreams.Count,
+diff --git a/Jellyfin.Api/Helpers/MediaInfoHelper.cs b/Jellyfin.Api/Helpers/MediaInfoHelper.cs
+index 0b4e859ed6..49badaccd1 100644
+--- a/Jellyfin.Api/Helpers/MediaInfoHelper.cs
++++ b/Jellyfin.Api/Helpers/MediaInfoHelper.cs
+@@ -358,7 +358,7 @@ public class MediaInfoHelper
+             {
+                 foreach (var stream in mediaSource.MediaStreams)
+                 {
+-                    if (stream.Type == MediaStreamType.Subtitle && stream.IsPgsSubtitleStream)
++                    if (stream.Type == MediaStreamType.Subtitle && stream.IsConvertibleBitmapSubtitleStream)
+                     {
+                         stream.DeliveryMethod = SubtitleDeliveryMethod.Hls;
+                     }
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+index 1c74d7a0d9..ae964b13ad 100644
+--- a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
++++ b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+@@ -215,8 +215,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             CancellationToken cancellationToken)
+         {
+             // Bitmap-to-text conversion: when the server has a subtitle converter configured,
+-            // image subtitles are converted to text and served through the text paths.
+-            if (IsImageSubtitleConversionConfigured() && MediaStream.IsPgsFormat(subtitleStream.Codec))
++            // census-convertible image subtitles are converted to text and served through the text paths.
++            if (IsImageSubtitleConversionConfigured() && subtitleStream.IsConvertibleBitmapSubtitleStream)
+             {
+                 try
+                 {
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index 4ec0f1ce4d..bd487d1c61 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -1544,7 +1544,7 @@ namespace MediaBrowser.Model.Dlna
+             // Look for an external or hls profile that matches the stream type (text/graphical) and doesn't require conversion
+             return GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, false, allowImageSubtitleConversion, clientAcceptsTextSubtitles) ??
+                 GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, true, allowImageSubtitleConversion, clientAcceptsTextSubtitles) ??
+-                (allowImageSubtitleConversion && clientAcceptsTextSubtitles && subtitleStream.IsPgsSubtitleStream
++                (allowImageSubtitleConversion && clientAcceptsTextSubtitles && subtitleStream.IsConvertibleBitmapSubtitleStream
+                     ?
+                     // A measured text-capable client never declared a text
+                     // profile (call/0004): deliver the converted track as the
+@@ -1614,7 +1614,7 @@ namespace MediaBrowser.Model.Dlna
+                 if (!subtitleStream.IsExternal
+                     && playMethod == PlayMethod.Transcode
+                     && !transcoderSupport.CanExtractSubtitles(subtitleStream.Codec)
+-                    && !subtitleStream.IsPgsSubtitleStream
++                    && !subtitleStream.IsConvertibleBitmapSubtitleStream
+                     && !subtitleStream.IsVobSubSubtitleStream)
+                 {
+                     continue;
+@@ -1628,13 +1628,13 @@ namespace MediaBrowser.Model.Dlna
+                                 && (subtitleStream.IsTextSubtitleStream == MediaStream.IsTextFormat(profile.Format)
+                                     || (allowImageSubtitleConversion
+                                         && clientAcceptsTextSubtitles
+-                                        && subtitleStream.IsPgsSubtitleStream
++                                        && subtitleStream.IsConvertibleBitmapSubtitleStream
+                                         && MediaStream.IsTextFormat(profile.Format)))))) ||
+                     (profile.Method == SubtitleDeliveryMethod.Hls
+                         && (subtitleStream.IsTextSubtitleStream
+                             || (allowImageSubtitleConversion
+                                 && clientAcceptsTextSubtitles
+-                                && subtitleStream.IsPgsSubtitleStream))))
++                                && subtitleStream.IsConvertibleBitmapSubtitleStream))))
+                 {
+                     bool requiresConversion = !isVobSubMksProfile
+                         && !string.Equals(subtitleStream.Codec, profile.Format, StringComparison.OrdinalIgnoreCase);
+diff --git a/MediaBrowser.Model/Entities/MediaStream.cs b/MediaBrowser.Model/Entities/MediaStream.cs
+index 2d1bed4b85..931b9384b7 100644
+--- a/MediaBrowser.Model/Entities/MediaStream.cs
++++ b/MediaBrowser.Model/Entities/MediaStream.cs
+@@ -664,6 +664,29 @@ namespace MediaBrowser.Model.Entities
+             }
+         }
+ 
++        /// <summary>
++        /// Gets a value indicating whether this is a bitmap subtitle stream the
++        /// census marks bitmap-convertible (the converter can turn it into text).
++        /// </summary>
++        [JsonIgnore]
++        public bool IsConvertibleBitmapSubtitleStream
++        {
++            get
++            {
++                if (Type != MediaStreamType.Subtitle)
++                {
++                    return false;
++                }
++
++                if (string.IsNullOrEmpty(Codec) && !IsExternal)
++                {
++                    return false;
++                }
++
++                return IsConvertibleBitmapFormat(Codec);
++            }
++        }
++
+         /// <summary>
+         /// Gets a value indicating whether this is a subtitle steam that is extractable by ffmpeg.
+         /// All text-based and pgs subtitles can be extracted.
+@@ -767,14 +790,20 @@ namespace MediaBrowser.Model.Entities
+             string codec = format ?? string.Empty;
+ 
+             // microdvd and dvdsub/vobsub share the ".sub" file extension, but it's text-based.
++            // xsub is bitmap (DivX), despite carrying none of the bitmap markers below. The
++            // raw ffprobe names (dvb_subtitle, dvd_subtitle) are bitmap too; the probe
++            // normalizer usually uppercases them, and the predicates read both forms.
+ 
+             return codec.Contains("microdvd", StringComparison.OrdinalIgnoreCase)
+                    || (!codec.Contains("pgs", StringComparison.OrdinalIgnoreCase)
+                        && !codec.Contains("dvdsub", StringComparison.OrdinalIgnoreCase)
+                        && !codec.Contains("vobsub", StringComparison.OrdinalIgnoreCase)
+                        && !codec.Contains("dvbsub", StringComparison.OrdinalIgnoreCase)
++                       && !codec.Contains("xsub", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(codec, "sup", StringComparison.OrdinalIgnoreCase)
+-                       && !string.Equals(codec, "sub", StringComparison.OrdinalIgnoreCase));
++                       && !string.Equals(codec, "sub", StringComparison.OrdinalIgnoreCase)
++                       && !string.Equals(codec, "dvb_subtitle", StringComparison.OrdinalIgnoreCase)
++                       && !string.Equals(codec, "dvd_subtitle", StringComparison.OrdinalIgnoreCase));
+         }
+ 
+         public static bool IsPgsFormat(string format)
+@@ -793,6 +822,25 @@ namespace MediaBrowser.Model.Entities
+                    || codec.Contains("vobsub", StringComparison.OrdinalIgnoreCase);
+         }
+ 
++        /// <summary>
++        /// Check whether the format is a bitmap subtitle format the census marks
++        /// bitmap-convertible (plan/0003): the fork's OCR pipeline round-trips it.
++        /// xsub is excluded: its fixture chain breaks before the OCR (the AVI
++        /// muxer collapses subtitle timing), so its honest delivery is burn-in.
++        /// </summary>
++        /// <param name="format">The codec or format name.</param>
++        /// <returns>True if the format is a convertible bitmap subtitle format, otherwise false.</returns>
++        public static bool IsConvertibleBitmapFormat(string format)
++        {
++            string codec = format ?? string.Empty;
++
++            return IsPgsFormat(codec)
++                   || IsVobSubFormat(codec)
++                   || codec.Contains("dvbsub", StringComparison.OrdinalIgnoreCase)
++                   || string.Equals(codec, "dvb_subtitle", StringComparison.OrdinalIgnoreCase)
++                   || string.Equals(codec, "dvd_subtitle", StringComparison.OrdinalIgnoreCase);
++        }
++
+         public bool SupportsSubtitleConversionTo(string toCodec)
+         {
+             if (!IsTextSubtitleStream)
+diff --git a/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+new file mode 100644
+index 0000000000..c8976d315b
+--- /dev/null
++++ b/tests/Jellyfin.Model.Tests/Dlna/SubtitleMatrixTests.cs
+@@ -0,0 +1,164 @@
++using System.Collections.Generic;
++using Jellyfin.Data.Enums;
++using MediaBrowser.Model.Dlna;
++using MediaBrowser.Model.Dto;
++using MediaBrowser.Model.Entities;
++using MediaBrowser.Model.Session;
++using Moq;
++using Xunit;
++
++namespace Jellyfin.Model.Tests
++{
++    public class SubtitleMatrixTests
++    {
++        // The census's bitmap-convertible set (plan/0003), in the codec
++        // strings the probe normalizer produces.
++        public static IEnumerable<object[]> ConvertibleBitmapCodecs()
++        {
++            yield return new object[] { "PGSSUB" };
++            yield return new object[] { "DVBSUB" };
++            yield return new object[] { "DVDSUB" };
++        }
++
++        private static MediaStream BitmapStream(string codec) => new MediaStream
++        {
++            Codec = codec,
++            Language = "eng",
++            Type = MediaStreamType.Subtitle,
++            SupportsExternalStream = false
++        };
++
++        private static SubtitleProfile[] BitmapOnlyProfiles(string codec) => new[]
++        {
++            new SubtitleProfile { Format = codec, Method = SubtitleDeliveryMethod.Encode }
++        };
++
++        private static Mock<ITranscoderSupport> ExtractingTranscoder()
++        {
++            var transcoderSupport = new Mock<ITranscoderSupport>();
++            transcoderSupport.Setup(x => x.CanExtractSubtitles(It.IsAny<string>())).Returns(true);
++            return transcoderSupport;
++        }
++
++        [Theory]
++        [MemberData(nameof(ConvertibleBitmapCodecs))]
++        public void MeasuredClientNeverLeftWithBurnInForConvertibleFormat(string codec)
++        {
++            // The matrix invariant (the milestone's plan): an AVPlayer client
++            // is never left with burn-in as the only delivery for a format
++            // the census marks convertible, even when its profile declares
++            // only the bitmap burn-in entry (the measured-client
++            // reconciliation, call/0004).
++            var result = StreamBuilder.GetSubtitleProfile(
++                new MediaSourceInfo(),
++                BitmapStream(codec),
++                BitmapOnlyProfiles(codec),
++                PlayMethod.Transcode,
++                ExtractingTranscoder().Object,
++                "mp4",
++                MediaStreamProtocol.hls,
++                allowImageSubtitleConversion: true,
++                clientAcceptsTextSubtitles: true);
++
++            Assert.Equal(SubtitleDeliveryMethod.Hls, result.Method);
++            Assert.Equal("vtt", result.Format);
++        }
++
++        [Theory]
++        [MemberData(nameof(ConvertibleBitmapCodecs))]
++        public void ClientWithoutTextEvidenceKeepsBurnIn(string codec)
++        {
++            // No measured identity and a bitmap-only declaration: no text
++            // evidence, so the delivery is burn-in (the conservative
++            // fallback, call/0004).
++            var result = StreamBuilder.GetSubtitleProfile(
++                new MediaSourceInfo(),
++                BitmapStream(codec),
++                BitmapOnlyProfiles(codec),
++                PlayMethod.Transcode,
++                ExtractingTranscoder().Object,
++                "mp4",
++                MediaStreamProtocol.hls,
++                allowImageSubtitleConversion: true,
++                clientAcceptsTextSubtitles: false);
++
++            Assert.Equal(SubtitleDeliveryMethod.Encode, result.Method);
++        }
++
++        [Theory]
++        [MemberData(nameof(ConvertibleBitmapCodecs))]
++        public void ConversionOffKeepsBurnInEvenForMeasuredClient(string codec)
++        {
++            // With the converter unconfigured the feature is off and the
++            // delivery is exactly today's burn-in (call/0003's off-switch).
++            var result = StreamBuilder.GetSubtitleProfile(
++                new MediaSourceInfo(),
++                BitmapStream(codec),
++                BitmapOnlyProfiles(codec),
++                PlayMethod.Transcode,
++                ExtractingTranscoder().Object,
++                "mp4",
++                MediaStreamProtocol.hls,
++                allowImageSubtitleConversion: false,
++                clientAcceptsTextSubtitles: true);
++
++            Assert.Equal(SubtitleDeliveryMethod.Encode, result.Method);
++        }
++
++        [Fact]
++        public void NotConvertibleFormatNeverSynthesizesText()
++        {
++            // The census marks xsub not-convertible (its fixture chain breaks
++            // before the OCR), so even a measured text-capable client gets
++            // the honest burn-in fallback, never a synthesized text delivery.
++            var result = StreamBuilder.GetSubtitleProfile(
++                new MediaSourceInfo(),
++                BitmapStream("XSUB"),
++                BitmapOnlyProfiles("XSUB"),
++                PlayMethod.Transcode,
++                ExtractingTranscoder().Object,
++                "mp4",
++                MediaStreamProtocol.hls,
++                allowImageSubtitleConversion: true,
++                clientAcceptsTextSubtitles: true);
++
++            Assert.Equal(SubtitleDeliveryMethod.Encode, result.Method);
++        }
++
++        [Theory]
++        [InlineData("PGSSUB", true)]
++        [InlineData("pgssub", true)]
++        [InlineData("sup", true)]
++        [InlineData("DVBSUB", true)]
++        [InlineData("dvb_subtitle", true)]
++        [InlineData("DVDSUB", true)]
++        [InlineData("dvd_subtitle", true)]
++        [InlineData("vobsub", true)]
++        [InlineData("XSUB", false)]
++        [InlineData("xsub", false)]
++        [InlineData("DVBTXT", false)]
++        [InlineData("srt", false)]
++        [InlineData("ass", false)]
++        [InlineData(null, false)]
++        public void ConvertibleBitmapFormatMirrorsTheCensus(string? codec, bool expected)
++        {
++            Assert.Equal(expected, MediaStream.IsConvertibleBitmapFormat(codec));
++        }
++
++        [Theory]
++        [InlineData("XSUB", false)]
++        [InlineData("xsub", false)]
++        [InlineData("DVBTXT", true)]
++        [InlineData("dvb_subtitle", false)]
++        [InlineData("dvd_subtitle", false)]
++        [InlineData("srt", true)]
++        public void TextClassificationMatchesTheCensus(string codec, bool expected)
++        {
++            // xsub is bitmap and was misclassified as text upstream; the
++            // census's burn-in disposition requires the bitmap class.
++            // DVBTXT (teletext) is text: the decoder emits text/ASS under its
++            // txt_format option, so the text path serves it.
++            Assert.Equal(expected, MediaStream.IsTextFormat(codec));
++        }
++    }
++}
+-- 
+2.54.0 (Apple Git-157)
+

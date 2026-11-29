@@ -1,0 +1,112 @@
+From 4d02d4a3e5000cd8e134ede08d304ac2b44dc5e6 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sat, 28 Nov 2026 20:53:26 +0000
+Subject: [PATCH 3/7] prefer hls delivery for converted bitmap subs and answer
+ legacy subtitle urls
+
+---
+ Jellyfin.Api/Controllers/VideosController.cs | 40 +++++++++++++++++++-
+ MediaBrowser.Model/Dlna/StreamBuilder.cs     |  8 ++++
+ 2 files changed, 47 insertions(+), 1 deletion(-)
+
+diff --git a/Jellyfin.Api/Controllers/VideosController.cs b/Jellyfin.Api/Controllers/VideosController.cs
+index 29a92cdb90..a328062e9a 100644
+--- a/Jellyfin.Api/Controllers/VideosController.cs
++++ b/Jellyfin.Api/Controllers/VideosController.cs
+@@ -42,6 +42,7 @@ public class VideosController : BaseJellyfinApiController
+     private readonly IUserManager _userManager;
+     private readonly IDtoService _dtoService;
+     private readonly IMediaSourceManager _mediaSourceManager;
++    private readonly MediaBrowser.Controller.MediaEncoding.ISubtitleEncoder _subtitleEncoder;
+     private readonly IServerConfigurationManager _serverConfigurationManager;
+     private readonly IMediaEncoder _mediaEncoder;
+     private readonly ITranscodeManager _transcodeManager;
+@@ -62,6 +63,7 @@ public class VideosController : BaseJellyfinApiController
+     /// <param name="transcodeManager">Instance of the <see cref="ITranscodeManager"/> interface.</param>
+     /// <param name="httpClientFactory">Instance of the <see cref="IHttpClientFactory"/> interface.</param>
+     /// <param name="encodingHelper">Instance of <see cref="EncodingHelper"/>.</param>
++    /// <param name="subtitleEncoder">Instance of <see cref="ISubtitleEncoder"/>.</param>
+     public VideosController(
+         ILibraryManager libraryManager,
+         IUserManager userManager,
+@@ -71,7 +73,8 @@ public class VideosController : BaseJellyfinApiController
+         IMediaEncoder mediaEncoder,
+         ITranscodeManager transcodeManager,
+         IHttpClientFactory httpClientFactory,
+-        EncodingHelper encodingHelper)
++        EncodingHelper encodingHelper,
++        MediaBrowser.Controller.MediaEncoding.ISubtitleEncoder subtitleEncoder)
+     {
+         _libraryManager = libraryManager;
+         _userManager = userManager;
+@@ -82,6 +85,7 @@ public class VideosController : BaseJellyfinApiController
+         _transcodeManager = transcodeManager;
+         _httpClientFactory = httpClientFactory;
+         _encodingHelper = encodingHelper;
++        _subtitleEncoder = subtitleEncoder;
+     }
+ 
+     /// <summary>
+@@ -371,6 +375,40 @@ public class VideosController : BaseJellyfinApiController
+         var isHeadRequest = Request.Method == System.Net.WebRequestMethods.Http.Head;
+         // CTS lifecycle is managed internally.
+         var cancellationTokenSource = new CancellationTokenSource();
++
++        // A text-subtitle container on this route is a legacy client subtitle request
++        // (for example /Videos/{id}/stream.vtt with a SubtitleStreamIndex). Serve the
++        // (possibly converted) subtitle text instead of running the video pipeline
++        // into a text container.
++        var requestedContainer = container ?? string.Empty;
++        var outputSubtitleFormat = string.Equals(requestedContainer, "subrip", StringComparison.OrdinalIgnoreCase)
++            ? "srt"
++            : requestedContainer;
++        if (subtitleStreamIndex.HasValue
++            && (string.Equals(outputSubtitleFormat, "vtt", StringComparison.OrdinalIgnoreCase)
++                || string.Equals(outputSubtitleFormat, "srt", StringComparison.OrdinalIgnoreCase)))
++        {
++            var subtitleItem = _libraryManager.GetItemById<Video>(itemId);
++            if (subtitleItem is null)
++            {
++                return NotFound();
++            }
++
++            var mediaSources = await _mediaSourceManager
++                .GetPlaybackMediaSources(subtitleItem, null, true, false, cancellationTokenSource.Token)
++                .ConfigureAwait(false);
++            var mediaSource = string.IsNullOrEmpty(mediaSourceId)
++                ? mediaSources.First()
++                : mediaSources.First(i => string.Equals(i.Id, mediaSourceId, StringComparison.OrdinalIgnoreCase));
++            var subtitleStream = mediaSource.MediaStreams.First(i => i.Type == MediaStreamType.Subtitle && i.Index == subtitleStreamIndex.Value);
++
++            var textStream = await _subtitleEncoder
++                .GetSubtitles(subtitleItem, mediaSource.Id, subtitleStream.Index, outputSubtitleFormat, startTimeTicks ?? 0, 0, true, cancellationTokenSource.Token)
++                .ConfigureAwait(false);
++
++            return File(textStream, MimeTypes.GetMimeType("file." + outputSubtitleFormat));
++        }
++
+         var streamingRequest = new VideoRequestDto
+         {
+             Id = itemId,
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index e0efba499c..3919c84b87 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -1644,6 +1644,14 @@ namespace MediaBrowser.Model.Dlna
+                     // stream into the requested text format for clients that accept text.
+                     if (allowImageSubtitleConversion && subtitleStream.IsPgsSubtitleStream)
+                     {
++                        // Prefer the HLS rendition path (the native text-subtitle idiom) when
++                        // the client also accepts text over HLS.
++                        if (profile.Method == SubtitleDeliveryMethod.External
++                            && subtitleProfiles.Any(p => p.Method == SubtitleDeliveryMethod.Hls && MediaStream.IsTextFormat(p.Format)))
++                        {
++                            continue;
++                        }
++
+                         return profile;
+                     }
+                 }
+-- 
+2.54.0 (Apple Git-157)
+

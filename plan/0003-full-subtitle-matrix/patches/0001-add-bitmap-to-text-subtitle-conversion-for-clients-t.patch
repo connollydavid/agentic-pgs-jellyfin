@@ -1,0 +1,585 @@
+From f85d7fb10ac0ecfdd92d07c840de7082e9ecc843 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sat, 28 Nov 2026 20:02:45 +0000
+Subject: [PATCH 1/7] add bitmap-to-text subtitle conversion for clients that
+ accept text
+
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs      |  10 +-
+ Jellyfin.Api/Helpers/MediaInfoHelper.cs       |   8 ++
+ .../Subtitles/SubtitleEncoder.cs              |  99 ++++++++++++++++-
+ .../Configuration/EncodingOptions.cs          |   6 ++
+ MediaBrowser.Model/Dlna/MediaOptions.cs       |   6 ++
+ MediaBrowser.Model/Dlna/StreamBuilder.cs      |  31 ++++--
+ .../Helpers/DynamicHlsHelperTests.cs          |  21 ++++
+ .../Subtitles/SubtitleEncoderTests.cs         | 101 +++++++++++++++++-
+ .../Dlna/StreamBuilderTests.cs                |  50 +++++++++
+ 9 files changed, 315 insertions(+), 17 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index b60ab5eef7..e4649e40cd 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -189,9 +189,11 @@ public class DynamicHlsHelper
+         var baseUrl = isLiveStream ? "live.m3u8" : "main.m3u8";
+         var playlistUrl = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(baseUrl, playlistQuery);
+ 
++        var allowImageSubtitleConversion = !string.IsNullOrWhiteSpace(_serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath);
++
+         var subtitleStreams = state.MediaSource
+             .MediaStreams
+-            .Where(i => i.IsTextSubtitleStream)
++            .Where(i => ShouldIncludeSubtitleRendition(i, allowImageSubtitleConversion))
+             .ToList();
+ 
+         var subtitleGroup = subtitleStreams.Count > 0 && (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Hls || state.VideoRequest!.EnableSubtitlesInManifest)
+@@ -672,6 +674,12 @@ public class DynamicHlsHelper
+         return state.VideoRequest?.VideoBitRate.HasValue ?? false;
+     }
+ 
++    internal static bool ShouldIncludeSubtitleRendition(MediaStream stream, bool allowImageSubtitleConversion)
++    {
++        return stream.IsTextSubtitleStream
++            || (allowImageSubtitleConversion && stream.IsPgsSubtitleStream);
++    }
++
+     private void AddSubtitles(StreamState state, IEnumerable<MediaStream> subtitles, StringBuilder builder, ClaimsPrincipal user)
+     {
+         if (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Drop)
+diff --git a/Jellyfin.Api/Helpers/MediaInfoHelper.cs b/Jellyfin.Api/Helpers/MediaInfoHelper.cs
+index c27a18831c..7812bae915 100644
+--- a/Jellyfin.Api/Helpers/MediaInfoHelper.cs
++++ b/Jellyfin.Api/Helpers/MediaInfoHelper.cs
+@@ -12,6 +12,7 @@ using Jellyfin.Data.Enums;
+ using Jellyfin.Database.Implementations.Entities;
+ using Jellyfin.Database.Implementations.Enums;
+ using Jellyfin.Extensions;
++using MediaBrowser.Common.Configuration;
+ using MediaBrowser.Common.Extensions;
+ using MediaBrowser.Common.Net;
+ using MediaBrowser.Controller;
+@@ -213,6 +214,7 @@ public class MediaInfoHelper
+             AllowAudioStreamCopy = allowAudioStreamCopy,
+             AllowVideoStreamCopy = allowVideoStreamCopy,
+             AlwaysBurnInSubtitleWhenTranscoding = alwaysBurnInSubtitleWhenTranscoding,
++            EnableImageSubtitleConversion = IsImageSubtitleConversionConfigured()
+         };
+ 
+         if (string.Equals(mediaSourceId, mediaSource.Id, StringComparison.OrdinalIgnoreCase))
+@@ -417,6 +419,12 @@ public class MediaInfoHelper
+             .ToArray();
+     }
+ 
++    private bool IsImageSubtitleConversionConfigured()
++    {
++        var converterPath = _serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath;
++        return !string.IsNullOrWhiteSpace(converterPath);
++    }
++
+     /// <summary>
+     /// Open media source.
+     /// </summary>
+diff --git a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+index 58129da0ca..1c74d7a0d9 100644
+--- a/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
++++ b/MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs
+@@ -214,6 +214,32 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             MediaStream subtitleStream,
+             CancellationToken cancellationToken)
+         {
++            // Bitmap-to-text conversion: when the server has a subtitle converter configured,
++            // image subtitles are converted to text and served through the text paths.
++            if (IsImageSubtitleConversionConfigured() && MediaStream.IsPgsFormat(subtitleStream.Codec))
++            {
++                try
++                {
++                    var srtPath = await ConvertImageSubtitleToText(mediaSource, subtitleStream, cancellationToken).ConfigureAwait(false);
++
++                    return new SubtitleInfo()
++                    {
++                        Path = srtPath,
++                        Protocol = MediaProtocol.File,
++                        Format = "srt",
++                        IsExternal = true
++                    };
++                }
++                catch (Exception ex) when (ex is not OperationCanceledException)
++                {
++                    _logger.LogWarning(
++                        ex,
++                        "Bitmap-to-text subtitle conversion failed for stream {StreamIndex} of MediaSource {MediaSourceId}; falling back to raw delivery",
++                        subtitleStream.Index,
++                        mediaSource.Id);
++                }
++            }
++
+             if (!subtitleStream.IsExternal || subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
+             {
+                 await ExtractAllExtractableSubtitles(mediaSource, cancellationToken).ConfigureAwait(false);
+@@ -281,6 +307,69 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             };
+         }
+ 
++        private bool IsImageSubtitleConversionConfigured()
++        {
++            var converterPath = _serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath;
++            return !string.IsNullOrWhiteSpace(converterPath);
++        }
++
++        private async Task<string> ConvertImageSubtitleToText(MediaSourceInfo mediaSource, MediaStream subtitleStream, CancellationToken cancellationToken)
++        {
++            var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, ".ocr.srt")
++                ?? throw new ResourceNotFoundException($"MediaSource {mediaSource.Id} has no subtitle cache (non-GUID Id, e.g. Live TV stream).");
++
++            using (await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false))
++            {
++                if (!IsCachedSubtitleFresh(outputPath, mediaSource, subtitleStream))
++                {
++                    await ConvertImageSubtitleToTextInternal(mediaSource, subtitleStream, outputPath, cancellationToken).ConfigureAwait(false);
++                }
++            }
++
++            return outputPath;
++        }
++
++        private async Task ConvertImageSubtitleToTextInternal(MediaSourceInfo mediaSource, MediaStream subtitleStream, string outputPath, CancellationToken cancellationToken)
++        {
++            // An embedded stream is converted out of the media file itself; an external
++            // bitmap file (e.g. .sup) is converted from its own file.
++            var inputPath = subtitleStream.IsExternal ? subtitleStream.Path : mediaSource.Path;
++            ArgumentException.ThrowIfNullOrEmpty(inputPath);
++            ArgumentException.ThrowIfNullOrEmpty(outputPath);
++
++            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath)));
++
++            var converterPath = _serverConfigurationManager.GetEncodingOptions().SubtitleConverterPath;
++            ArgumentException.ThrowIfNullOrEmpty(converterPath);
++
++            // For an embedded stream, map the stream by its absolute index in the container.
++            var mapArg = subtitleStream.IsExternal ? string.Empty : string.Format(CultureInfo.InvariantCulture, " -map 0:{0}", subtitleStream.Index);
++
++            var args = string.Format(CultureInfo.InvariantCulture, "-y -i \"{0}\"{1} -c:s srt \"{2}\"", inputPath.EscapeProcessArgument(), mapArg, outputPath.EscapeProcessArgument());
++
++            var (exitCode, converterError) = await RunSubtitleExtractionProcess(args, cancellationToken, converterPath).ConfigureAwait(false);
++
++            if (exitCode != 0 || !File.Exists(outputPath))
++            {
++                _logger.LogError("Bitmap-to-text subtitle conversion failed with exit code {ExitCode}: {StandardError}", exitCode, converterError);
++                try
++                {
++                    _fileSystem.DeleteFile(outputPath);
++                }
++                catch (FileNotFoundException)
++                {
++                }
++                catch (IOException ex)
++                {
++                    _logger.LogError(ex, "Error deleting failed conversion output {Path}", outputPath);
++                }
++
++                throw new FfmpegException($"Bitmap-to-text subtitle conversion failed for stream {subtitleStream.Index} of MediaSource {mediaSource.Id}");
++            }
++
++            WriteCacheMeta(outputPath, mediaSource, subtitleStream);
++        }
++
+         private bool TryGetWriter(string format, [NotNullWhen(true)] out Nikse.SubtitleEdit.Core.SubtitleFormats.SubtitleFormat? value)
+         {
+             ArgumentException.ThrowIfNullOrEmpty(format);
+@@ -717,9 +806,10 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+             string inputPath,
+             string args,
+             IReadOnlyList<string> outputPaths,
+-            CancellationToken cancellationToken)
++            CancellationToken cancellationToken,
++            string? encoderPath = null)
+         {
+-            var (exitCode, ffmpegError) = await RunSubtitleExtractionProcess(args, cancellationToken).ConfigureAwait(false);
++            var (exitCode, ffmpegError) = await RunSubtitleExtractionProcess(args, cancellationToken, encoderPath).ConfigureAwait(false);
+ 
+             var failed = false;
+ 
+@@ -872,8 +962,9 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+         /// </remarks>
+         /// <param name="arguments">The ffmpeg command line arguments.</param>
+         /// <param name="cancellationToken">The cancellation token.</param>
++        /// <param name="encoderPath">The encoder binary to run; the server's configured ffmpeg when omitted, or the subtitle converter for bitmap-to-text conversions.</param>
+         /// <returns>The ffmpeg exit code (-1 on timeout) and its captured stderr output.</returns>
+-        private async Task<(int ExitCode, string StandardError)> RunSubtitleExtractionProcess(string arguments, CancellationToken cancellationToken)
++        private async Task<(int ExitCode, string StandardError)> RunSubtitleExtractionProcess(string arguments, CancellationToken cancellationToken, string? encoderPath = null)
+         {
+             int exitCode;
+             var standardError = string.Empty;
+@@ -886,7 +977,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
+                     UseShellExecute = false,
+                     RedirectStandardInput = true,
+                     RedirectStandardError = true,
+-                    FileName = _mediaEncoder.EncoderPath,
++                    FileName = encoderPath ?? _mediaEncoder.EncoderPath,
+                     Arguments = "-nostdin " + arguments,
+                     WindowStyle = ProcessWindowStyle.Hidden,
+                     ErrorDialog = false
+diff --git a/MediaBrowser.Model/Configuration/EncodingOptions.cs b/MediaBrowser.Model/Configuration/EncodingOptions.cs
+index 4d052d8012..19e906354f 100644
+--- a/MediaBrowser.Model/Configuration/EncodingOptions.cs
++++ b/MediaBrowser.Model/Configuration/EncodingOptions.cs
+@@ -295,6 +295,12 @@ public class EncodingOptions
+     /// </summary>
+     public int SubtitleExtractionTimeoutMinutes { get; set; }
+ 
++    /// <summary>
++    /// Gets or sets the path to an ffmpeg build with bitmap-to-text subtitle conversion (OCR).
++    /// When empty, bitmap subtitles are never converted to text.
++    /// </summary>
++    public string SubtitleConverterPath { get; set; } = string.Empty;
++
+     /// <summary>
+     /// Gets or sets the codecs hardware encoding is used for.
+     /// </summary>
+diff --git a/MediaBrowser.Model/Dlna/MediaOptions.cs b/MediaBrowser.Model/Dlna/MediaOptions.cs
+index 6b26ca94b5..edc8a44239 100644
+--- a/MediaBrowser.Model/Dlna/MediaOptions.cs
++++ b/MediaBrowser.Model/Dlna/MediaOptions.cs
+@@ -54,6 +54,12 @@ namespace MediaBrowser.Model.Dlna
+         /// </summary>
+         public bool AlwaysBurnInSubtitleWhenTranscoding { get; set; }
+ 
++        /// <summary>
++        /// Gets or sets a value indicating whether bitmap subtitles may be converted to text for this request.
++        /// The server sets this when a subtitle converter is configured; the client profile must also accept text.
++        /// </summary>
++        public bool EnableImageSubtitleConversion { get; set; }
++
+         /// <summary>
+         /// Gets or sets the item id.
+         /// </summary>
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index 7e2c3d4773..1d0497c00b 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -787,7 +787,7 @@ namespace MediaBrowser.Model.Dlna
+ 
+                     if (subtitleStream is not null)
+                     {
+-                        var subtitleProfile = GetSubtitleProfile(item, subtitleStream, options.Profile.SubtitleProfiles, directPlay.Value, _transcoderSupport, directPlayProfile?.Container, null);
++                        var subtitleProfile = GetSubtitleProfile(item, subtitleStream, options.Profile.SubtitleProfiles, directPlay.Value, _transcoderSupport, directPlayProfile?.Container, null, options.EnableImageSubtitleConversion);
+ 
+                         playlistItem.SubtitleDeliveryMethod = subtitleProfile.Method;
+                         playlistItem.SubtitleFormat = subtitleProfile.Format;
+@@ -822,7 +822,7 @@ namespace MediaBrowser.Model.Dlna
+ 
+                     if (subtitleStream is not null)
+                     {
+-                        var subtitleProfile = GetSubtitleProfile(item, subtitleStream, options.Profile.SubtitleProfiles, PlayMethod.Transcode, _transcoderSupport, transcodingProfile.Container, transcodingProfile.Protocol);
++                        var subtitleProfile = GetSubtitleProfile(item, subtitleStream, options.Profile.SubtitleProfiles, PlayMethod.Transcode, _transcoderSupport, transcodingProfile.Container, transcodingProfile.Protocol, options.EnableImageSubtitleConversion);
+                         playlistItem.SubtitleDeliveryMethod = subtitleProfile.Method;
+                         playlistItem.SubtitleFormat = subtitleProfile.Format;
+                         playlistItem.SubtitleCodecs = [subtitleProfile.Format];
+@@ -1460,6 +1460,7 @@ namespace MediaBrowser.Model.Dlna
+         /// <param name="transcoderSupport">The <see cref="ITranscoderSupport"/>.</param>
+         /// <param name="outputContainer">The output container.</param>
+         /// <param name="transcodingSubProtocol">The subtitle transcoding protocol.</param>
++        /// <param name="allowImageSubtitleConversion">Whether the server may convert bitmap subtitles to text for this request (a converter is configured).</param>
+         /// <returns>The normalized input container.</returns>
+         public static SubtitleProfile GetSubtitleProfile(
+             MediaSourceInfo mediaSource,
+@@ -1468,7 +1469,8 @@ namespace MediaBrowser.Model.Dlna
+             PlayMethod playMethod,
+             ITranscoderSupport transcoderSupport,
+             string? outputContainer,
+-            MediaStreamProtocol? transcodingSubProtocol)
++            MediaStreamProtocol? transcodingSubProtocol,
++            bool allowImageSubtitleConversion = false)
+         {
+             if (CanConsiderEmbedSubtitle(subtitleStream, playMethod, transcodingSubProtocol, outputContainer))
+             {
+@@ -1532,8 +1534,8 @@ namespace MediaBrowser.Model.Dlna
+             }
+ 
+             // Look for an external or hls profile that matches the stream type (text/graphical) and doesn't require conversion
+-            return GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, false) ??
+-                GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, true) ??
++            return GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, false, allowImageSubtitleConversion) ??
++                GetExternalSubtitleProfile(mediaSource, subtitleStream, subtitleProfiles, playMethod, transcoderSupport, true, allowImageSubtitleConversion) ??
+                 new SubtitleProfile
+                 {
+                     Method = SubtitleDeliveryMethod.Encode,
+@@ -1572,7 +1574,7 @@ namespace MediaBrowser.Model.Dlna
+                 || transcodingSubProtocol != MediaStreamProtocol.hls;
+         }
+ 
+-        private static SubtitleProfile? GetExternalSubtitleProfile(MediaSourceInfo mediaSource, MediaStream subtitleStream, SubtitleProfile[] subtitleProfiles, PlayMethod playMethod, ITranscoderSupport transcoderSupport, bool allowConversion)
++        private static SubtitleProfile? GetExternalSubtitleProfile(MediaSourceInfo mediaSource, MediaStream subtitleStream, SubtitleProfile[] subtitleProfiles, PlayMethod playMethod, ITranscoderSupport transcoderSupport, bool allowConversion, bool allowImageSubtitleConversion = false)
+         {
+             foreach (var profile in subtitleProfiles)
+             {
+@@ -1604,8 +1606,14 @@ namespace MediaBrowser.Model.Dlna
+ 
+                 if ((profile.Method == SubtitleDeliveryMethod.External
+                         && (isVobSubMksProfile
+-                            || (!IsVobSubMksDeliveryProfile(profile) && subtitleStream.IsTextSubtitleStream == MediaStream.IsTextFormat(profile.Format)))) ||
+-                    (profile.Method == SubtitleDeliveryMethod.Hls && subtitleStream.IsTextSubtitleStream))
++                            || (!IsVobSubMksDeliveryProfile(profile)
++                                && (subtitleStream.IsTextSubtitleStream == MediaStream.IsTextFormat(profile.Format)
++                                    || (allowImageSubtitleConversion
++                                        && subtitleStream.IsPgsSubtitleStream
++                                        && MediaStream.IsTextFormat(profile.Format)))))) ||
++                    (profile.Method == SubtitleDeliveryMethod.Hls
++                        && (subtitleStream.IsTextSubtitleStream
++                            || (allowImageSubtitleConversion && subtitleStream.IsPgsSubtitleStream))))
+                 {
+                     bool requiresConversion = !isVobSubMksProfile
+                         && !string.Equals(subtitleStream.Codec, profile.Format, StringComparison.OrdinalIgnoreCase);
+@@ -1630,6 +1638,13 @@ namespace MediaBrowser.Model.Dlna
+                     {
+                         return profile;
+                     }
++
++                    // Bitmap-to-text conversion: the server's subtitle converter can turn a PGS
++                    // stream into the requested text format for clients that accept text.
++                    if (allowImageSubtitleConversion && subtitleStream.IsPgsSubtitleStream)
++                    {
++                        return profile;
++                    }
+                 }
+             }
+ 
+diff --git a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+index d17ce0f896..80a750231e 100644
+--- a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
++++ b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+@@ -1,4 +1,6 @@
+ using Jellyfin.Api.Helpers;
++using MediaBrowser.Model.Dto;
++using MediaBrowser.Model.Entities;
+ using Xunit;
+ 
+ namespace Jellyfin.Api.Tests.Helpers
+@@ -22,5 +24,24 @@ namespace Jellyfin.Api.Tests.Helpers
+             data.Add("MP4", 0);
+             return data;
+         }
++
++        [Theory]
++        // Text streams are always advertised
++        [InlineData("srt", false, true)]
++        [InlineData("subrip", false, true)]
++        // Bitmap streams are not advertised without the conversion policy
++        [InlineData("pgssub", false, false)]
++        [InlineData("sup", false, false)]
++        // With the conversion policy, convertible bitmap streams are advertised
++        [InlineData("pgssub", true, true)]
++        [InlineData("sup", true, true)]
++        // VobSub is not in the converter's proven scope
++        [InlineData("dvdsub", true, false)]
++        public static void ShouldIncludeSubtitleRendition_MatchesTextOrConvertiblePgs(string codec, bool allowImageSubtitleConversion, bool expected)
++        {
++            var stream = new MediaStream { Codec = codec, Type = MediaStreamType.Subtitle };
++
++            Assert.Equal(expected, DynamicHlsHelper.ShouldIncludeSubtitleRendition(stream, allowImageSubtitleConversion));
++        }
+     }
+ }
+diff --git a/tests/Jellyfin.MediaEncoding.Tests/Subtitles/SubtitleEncoderTests.cs b/tests/Jellyfin.MediaEncoding.Tests/Subtitles/SubtitleEncoderTests.cs
+index 13779851a9..be66e23d66 100644
+--- a/tests/Jellyfin.MediaEncoding.Tests/Subtitles/SubtitleEncoderTests.cs
++++ b/tests/Jellyfin.MediaEncoding.Tests/Subtitles/SubtitleEncoderTests.cs
+@@ -7,11 +7,15 @@ using System.Threading;
+ using System.Threading.Tasks;
+ using AutoFixture;
+ using AutoFixture.AutoMoq;
++using MediaBrowser.Controller.Configuration;
++using MediaBrowser.Controller.IO;
+ using MediaBrowser.MediaEncoding.Subtitles;
++using MediaBrowser.Model.Configuration;
+ using MediaBrowser.Model.Dto;
+ using MediaBrowser.Model.Entities;
+ using MediaBrowser.Model.MediaInfo;
+ using Microsoft.Extensions.Logging.Abstractions;
++using Moq;
+ using Xunit;
+ 
+ namespace Jellyfin.MediaEncoding.Subtitles.Tests
+@@ -133,9 +137,8 @@ namespace Jellyfin.MediaEncoding.Subtitles.Tests
+         [MemberData(nameof(GetReadableFile_Valid_TestData))]
+         public async Task GetReadableFile_Valid_Success(MediaSourceInfo mediaSource, MediaStream subtitleStream, SubtitleEncoder.SubtitleInfo subtitleInfo)
+         {
+-            var fixture = new Fixture().Customize(new AutoMoqCustomization { ConfigureMembers = true });
+-            var subtitleEncoder = fixture.Create<SubtitleEncoder>();
+-            var result = await subtitleEncoder.GetReadableFile(mediaSource, subtitleStream, CancellationToken.None);
++            var subtitleEncoder = CreateEncoder();
++            var result = await subtitleEncoder.GetReadableFile(mediaSource, subtitleStream, TestContext.Current.CancellationToken);
+             Assert.Equal(subtitleInfo.Path, result.Path);
+             Assert.Equal(subtitleInfo.Protocol, result.Protocol);
+             Assert.Equal(subtitleInfo.Format, result.Format);
+@@ -309,10 +312,28 @@ namespace Jellyfin.MediaEncoding.Subtitles.Tests
+             }
+         }
+ 
+-        private static SubtitleEncoder CreateEncoder()
++        private static SubtitleEncoder CreateEncoder(string? subtitleConverterPath = null, string? subtitleCachePath = null)
+         {
+             var fixture = new Fixture().Customize(new AutoMoqCustomization { ConfigureMembers = true });
+             fixture.Inject<ISubtitleParser>(new SubtitleEditParser(NullLogger<SubtitleEditParser>.Instance));
++
++            // Pin the encoding options so the bitmap-to-text conversion stays off unless a
++            // test explicitly configures a converter (an unfixed mock would generate a random path).
++            var serverConfig = new Mock<IServerConfigurationManager>();
++            serverConfig
++                .Setup(s => s.GetConfiguration("encoding"))
++                .Returns(new EncodingOptions { SubtitleConverterPath = subtitleConverterPath ?? string.Empty });
++            fixture.Inject(serverConfig);
++
++            if (subtitleCachePath is not null)
++            {
++                var pathManager = new Mock<IPathManager>();
++                pathManager
++                    .Setup(p => p.GetSubtitlePath(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string>()))
++                    .Returns(subtitleCachePath);
++                fixture.Inject(pathManager);
++            }
++
+             return fixture.Create<SubtitleEncoder>();
+         }
+ 
+@@ -353,5 +374,77 @@ namespace Jellyfin.MediaEncoding.Subtitles.Tests
+ 
+             return builder.ToString();
+         }
++
++        private static MediaStream CreatePgsStream()
++        {
++            return new MediaStream
++            {
++                Codec = "sup",
++                Index = 2,
++                Type = MediaStreamType.Subtitle,
++                IsExternal = true,
++                Path = "/media/sub.sup"
++            };
++        }
++
++        private static MediaSourceInfo CreateMediaSource()
++        {
++            return new MediaSourceInfo
++            {
++                Id = Guid.NewGuid().ToString(),
++                Path = "/media/movie.mkv",
++                Protocol = MediaProtocol.File
++            };
++        }
++
++        [Fact]
++        public async Task GetReadableFile_PgsStream_WithoutConverter_ReturnsRawStream()
++        {
++            var encoder = CreateEncoder();
++
++            var info = await encoder.GetReadableFile(CreateMediaSource(), CreatePgsStream(), CancellationToken.None);
++
++            Assert.Equal("pgssub", info.Format);
++        }
++
++        [Fact]
++        public async Task GetReadableFile_PgsStream_WithMissingConverter_FallsBackToRawStream()
++        {
++            var cacheDir = Path.Combine(Path.GetTempPath(), "jellyfin-ocr-test-" + Guid.NewGuid().ToString("N"));
++            var encoder = CreateEncoder("/nonexistent/subtitle-converter", Path.Combine(cacheDir, "sub.ocr.srt"));
++
++            var info = await encoder.GetReadableFile(CreateMediaSource(), CreatePgsStream(), TestContext.Current.CancellationToken);
++
++            Assert.Equal("pgssub", info.Format);
++        }
++
++        [Fact]
++        public async Task GetReadableFile_PgsStream_WithConverter_ConvertsToSrt()
++        {
++            if (OperatingSystem.IsWindows())
++            {
++                // The fixture converter is a POSIX shell script.
++                return;
++            }
++
++            var cacheDir = Path.Combine(Path.GetTempPath(), "jellyfin-ocr-test-" + Guid.NewGuid().ToString("N"));
++            Directory.CreateDirectory(cacheDir);
++            var converterPath = Path.Combine(cacheDir, "fake-convert.sh");
++            const string ConverterScript = """
++                #!/bin/sh
++                for last; do :; done
++                printf '1\n00:00:01,000 --> 00:00:02,000\nConverted cue\n\n' > "$last"
++                """;
++            await File.WriteAllTextAsync(converterPath, ConverterScript, TestContext.Current.CancellationToken);
++            File.SetUnixFileMode(converterPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
++
++            var encoder = CreateEncoder(converterPath, Path.Combine(cacheDir, "sub.ocr.srt"));
++
++            var info = await encoder.GetReadableFile(CreateMediaSource(), CreatePgsStream(), TestContext.Current.CancellationToken);
++
++            Assert.Equal("srt", info.Format);
++            Assert.EndsWith(".ocr.srt", info.Path, StringComparison.Ordinal);
++            Assert.True(File.Exists(info.Path), "the conversion output should exist");
++        }
+     }
+ }
+diff --git a/tests/Jellyfin.Model.Tests/Dlna/StreamBuilderTests.cs b/tests/Jellyfin.Model.Tests/Dlna/StreamBuilderTests.cs
+index f5d40e3fc6..5581e493ed 100644
+--- a/tests/Jellyfin.Model.Tests/Dlna/StreamBuilderTests.cs
++++ b/tests/Jellyfin.Model.Tests/Dlna/StreamBuilderTests.cs
+@@ -844,5 +844,55 @@ namespace Jellyfin.Model.Tests
+ 
+             Assert.Equal(expectedMethod, result.Method);
+         }
++
++        [Theory]
++        // Conversion disabled: a bitmap stream keeps today's burn-in default even when the client accepts text
++        [InlineData(false, "pgssub", "vtt", SubtitleDeliveryMethod.Encode, SubtitleDeliveryMethod.Hls, SubtitleDeliveryMethod.Encode)]
++        // Conversion enabled without a text acceptance: nothing changes
++        [InlineData(true, "pgssub", "pgssub", SubtitleDeliveryMethod.Encode, SubtitleDeliveryMethod.Encode, SubtitleDeliveryMethod.Encode)]
++        // Conversion enabled with the SwiftFin AVPlayer profile shape: the bitmap burn-in entry loses to the text acceptance
++        [InlineData(true, "pgssub", "vtt", SubtitleDeliveryMethod.Encode, SubtitleDeliveryMethod.Hls, SubtitleDeliveryMethod.Hls)]
++        // Conversion enabled with an external text acceptance: the stream resolves as an external srt
++        [InlineData(true, "pgssub", "srt", SubtitleDeliveryMethod.Encode, SubtitleDeliveryMethod.External, SubtitleDeliveryMethod.External)]
++        public void GetSubtitleProfile_ImageSubtitleConversion(
++            bool allowImageSubtitleConversion,
++            string codec,
++            string textProfileFormat,
++            SubtitleDeliveryMethod bitmapProfileMethod,
++            SubtitleDeliveryMethod textProfileMethod,
++            SubtitleDeliveryMethod expectedMethod)
++        {
++            var mediaSource = new MediaSourceInfo();
++            var subtitleStream = new MediaStream
++            {
++                Codec = codec,
++                Language = "eng",
++                Type = MediaStreamType.Subtitle,
++                SupportsExternalStream = false
++            };
++
++            // Mirrors the SwiftFin AVPlayer engine's shape: a bitmap burn-in entry
++            // alongside a text acceptance.
++            var subtitleProfiles = new[]
++            {
++                new SubtitleProfile { Format = codec, Method = bitmapProfileMethod },
++                new SubtitleProfile { Format = textProfileFormat, Method = textProfileMethod }
++            };
++
++            var transcoderSupport = new Mock<ITranscoderSupport>();
++            transcoderSupport.Setup(x => x.CanExtractSubtitles(It.IsAny<string>())).Returns(true);
++
++            var result = StreamBuilder.GetSubtitleProfile(
++                mediaSource,
++                subtitleStream,
++                subtitleProfiles,
++                PlayMethod.Transcode,
++                transcoderSupport.Object,
++                "mp4",
++                MediaStreamProtocol.hls,
++                allowImageSubtitleConversion);
++
++            Assert.Equal(expectedMethod, result.Method);
++        }
+     }
+ }
+-- 
+2.54.0 (Apple Git-157)
+

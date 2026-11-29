@@ -1,0 +1,93 @@
+From ac53d9b550d516064ff6e3eead1c87d44218fb65 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sat, 28 Nov 2026 20:24:44 +0000
+Subject: [PATCH 2/7] carry the conversion policy through the stream info and
+ the config dto
+
+---
+ Jellyfin.Api/Helpers/ConfigurationMapper.cs            | 2 ++
+ MediaBrowser.Model/Configuration/EncodingOptionsDto.cs | 6 ++++++
+ MediaBrowser.Model/Dlna/StreamBuilder.cs               | 3 ++-
+ MediaBrowser.Model/Dlna/StreamInfo.cs                  | 8 +++++++-
+ 4 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/ConfigurationMapper.cs b/Jellyfin.Api/Helpers/ConfigurationMapper.cs
+index 8cfb847177..08443c18e3 100644
+--- a/Jellyfin.Api/Helpers/ConfigurationMapper.cs
++++ b/Jellyfin.Api/Helpers/ConfigurationMapper.cs
+@@ -198,6 +198,7 @@ public static class ConfigurationMapper
+             AllowAv1Encoding = options.AllowAv1Encoding,
+             EnableSubtitleExtraction = options.EnableSubtitleExtraction,
+             SubtitleExtractionTimeoutMinutes = options.SubtitleExtractionTimeoutMinutes,
++            SubtitleConverterPath = options.SubtitleConverterPath,
+             HardwareDecodingCodecs = options.HardwareDecodingCodecs,
+             AllowOnDemandMetadataBasedKeyframeExtractionForExtensions = options.AllowOnDemandMetadataBasedKeyframeExtractionForExtensions,
+             HlsAudioSeekStrategy = options.HlsAudioSeekStrategy,
+@@ -259,6 +260,7 @@ public static class ConfigurationMapper
+             AllowAv1Encoding = dto.AllowAv1Encoding,
+             EnableSubtitleExtraction = dto.EnableSubtitleExtraction,
+             SubtitleExtractionTimeoutMinutes = dto.SubtitleExtractionTimeoutMinutes,
++            SubtitleConverterPath = dto.SubtitleConverterPath,
+             HardwareDecodingCodecs = dto.HardwareDecodingCodecs,
+             AllowOnDemandMetadataBasedKeyframeExtractionForExtensions = dto.AllowOnDemandMetadataBasedKeyframeExtractionForExtensions,
+             HlsAudioSeekStrategy = dto.HlsAudioSeekStrategy,
+diff --git a/MediaBrowser.Model/Configuration/EncodingOptionsDto.cs b/MediaBrowser.Model/Configuration/EncodingOptionsDto.cs
+index 0bc009f402..afef4e3cb0 100644
+--- a/MediaBrowser.Model/Configuration/EncodingOptionsDto.cs
++++ b/MediaBrowser.Model/Configuration/EncodingOptionsDto.cs
+@@ -240,6 +240,12 @@ public class EncodingOptionsDto
+     /// </summary>
+     public int SubtitleExtractionTimeoutMinutes { get; set; }
+ 
++    /// <summary>
++    /// Gets or sets the path to an ffmpeg build with bitmap-to-text subtitle conversion (OCR).
++    /// When empty, bitmap subtitles are never converted to text.
++    /// </summary>
++    public string SubtitleConverterPath { get; set; } = string.Empty;
++
+     /// <summary>
+     /// Gets or sets the codecs hardware encoding is used for.
+     /// </summary>
+diff --git a/MediaBrowser.Model/Dlna/StreamBuilder.cs b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+index 1d0497c00b..e0efba499c 100644
+--- a/MediaBrowser.Model/Dlna/StreamBuilder.cs
++++ b/MediaBrowser.Model/Dlna/StreamBuilder.cs
+@@ -663,7 +663,8 @@ namespace MediaBrowser.Model.Dlna
+                 Context = options.Context,
+                 DeviceProfile = options.Profile,
+                 SubtitleStreamIndex = options.SubtitleStreamIndex ?? GetDefaultSubtitleStreamIndex(item, options.Profile.SubtitleProfiles),
+-                AlwaysBurnInSubtitleWhenTranscoding = options.AlwaysBurnInSubtitleWhenTranscoding
++                AlwaysBurnInSubtitleWhenTranscoding = options.AlwaysBurnInSubtitleWhenTranscoding,
++                EnableImageSubtitleConversion = options.EnableImageSubtitleConversion
+             };
+ 
+             var subtitleStream = playlistItem.SubtitleStreamIndex.HasValue ? item.GetMediaStream(MediaStreamType.Subtitle, playlistItem.SubtitleStreamIndex.Value) : null;
+diff --git a/MediaBrowser.Model/Dlna/StreamInfo.cs b/MediaBrowser.Model/Dlna/StreamInfo.cs
+index 7aad97ce01..f30d1ecca0 100644
+--- a/MediaBrowser.Model/Dlna/StreamInfo.cs
++++ b/MediaBrowser.Model/Dlna/StreamInfo.cs
+@@ -276,6 +276,12 @@ public class StreamInfo
+     /// </summary>
+     public bool AlwaysBurnInSubtitleWhenTranscoding { get; set; }
+ 
++    /// <summary>
++    /// Gets or sets a value indicating whether bitmap subtitles may be converted to text for this stream
++    /// (the server has a subtitle converter configured and the client accepts text).
++    /// </summary>
++    public bool EnableImageSubtitleConversion { get; set; }
++
+     /// <summary>
+     /// Gets a value indicating whether the stream is direct.
+     /// </summary>
+@@ -1234,7 +1240,7 @@ public class StreamInfo
+             return null;
+         }
+ 
+-        var subtitleProfile = StreamBuilder.GetSubtitleProfile(MediaSource, stream, subtitleProfiles, PlayMethod, transcoderSupport, Container, SubProtocol);
++        var subtitleProfile = StreamBuilder.GetSubtitleProfile(MediaSource, stream, subtitleProfiles, PlayMethod, transcoderSupport, Container, SubProtocol, EnableImageSubtitleConversion);
+         var info = new SubtitleStreamInfo
+         {
+             IsForced = stream.IsForced,
+-- 
+2.54.0 (Apple Git-157)
+

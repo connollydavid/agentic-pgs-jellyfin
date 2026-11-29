@@ -1,0 +1,144 @@
+# The subtitle matrix's test pyramid, run on every push. Three lanes:
+#
+#   unit        — the jellyfin worktree's suites (model / encoding / api) with
+#                 the patch series applied onto the recorded pin: the CI tests
+#                 the deliverable (the patch series) exactly as it will travel.
+#   fork-gates  — the fork built at its pin from the census's recipe, then the
+#                 three mechanical gates: the census, the matrix round trips,
+#                 and the golden VTT.
+#   integration — the full dress: the fixture generated, the server booted on
+#                 a fresh data directory, the IT script asserting the matrix
+#                 contract over HTTP (PlaybackInfo, the manifest, the converted
+#                 renditions' VTT, the burn-in fallback control).
+
+name: matrix-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .host-software
+      - plan/0003-full-subtitle-matrix/**
+      - .github/workflows/matrix-tests.yml
+  pull_request:
+  workflow_dispatch:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the host-lifecycle tool
+        run: git submodule update --init tools/host-lifecycle
+      - name: Build the tool
+        run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
+      - name: Materialize the jellyfin worktree at its recorded pin
+        run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
+      - name: Apply the patch series (the deliverable under test)
+        working-directory: software/jellyfin/main
+        run: git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Unit tests (model / media encoding / api)
+        run: |
+          dotnet test software/jellyfin/main/tests/Jellyfin.Model.Tests
+          dotnet test software/jellyfin/main/tests/Jellyfin.MediaEncoding.Tests
+          dotnet test software/jellyfin/main/tests/Jellyfin.Api.Tests
+
+  fork-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the host-lifecycle tool
+        run: git submodule update --init tools/host-lifecycle
+      - name: Build the tool
+        run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
+      - name: Materialize the fork worktree at its recorded pin
+        run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
+      - name: Install the converter's libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config nasm \
+            libtesseract-dev libass-dev libxml2-dev libzvbi-dev libaribb24-dev
+      - name: Build the fork at its pin (the census's recipe)
+        working-directory: software/FFmpeg/main
+        run: |
+          ./configure --enable-gpl --enable-version3 \
+            --enable-libtesseract --enable-libass --enable-libxml2 \
+            --enable-libzvbi --enable-libaribb24 \
+            --disable-doc --disable-ffplay --disable-autodetect --enable-pthreads
+          make -j"$(nproc)" ffmpeg
+      - name: The census gate
+        run: plan/0003-full-subtitle-matrix/findings/codec-census.sh
+      - name: The matrix round-trip gate
+        run: plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+      - name: The golden VTT gate
+        run: plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+
+  integration:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the host-lifecycle tool
+        run: git submodule update --init tools/host-lifecycle
+      - name: Build the tool
+        run: cargo build --release --manifest-path tools/host-lifecycle/Cargo.toml
+      - name: Materialize the worktrees at their recorded pins
+        run: ./tools/host-lifecycle/target/release/host-lifecycle software --materialize .
+      - name: Apply the patch series
+        working-directory: software/jellyfin/main
+        run: git am --3way "$GITHUB_WORKSPACE/plan/0003-full-subtitle-matrix/patches/"*.patch
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the converter's libraries and the main ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config nasm \
+            libtesseract-dev libass-dev libxml2-dev libzvbi-dev libaribb24-dev \
+            ffmpeg jq curl
+      - name: Build the fork at its pin
+        working-directory: software/FFmpeg/main
+        run: |
+          ./configure --enable-gpl --enable-version3 \
+            --enable-libtesseract --enable-libass --enable-libxml2 \
+            --enable-libzvbi --enable-libaribb24 \
+            --disable-doc --disable-ffplay --disable-autodetect --enable-pthreads
+          make -j"$(nproc)" ffmpeg
+      - name: Build the server
+        working-directory: software/jellyfin/main
+        run: dotnet build Jellyfin.Server -c Release
+      - name: Generate the matrix fixture
+        env:
+          FFMPEG_MAIN: /usr/bin/ffmpeg
+          FFMPEG_CONVERTER: ${{ github.workspace }}/software/FFmpeg/main/ffmpeg
+        run: |
+          mkdir -p "$RUNNER_TEMP/matrix-media"
+          plan/0003-full-subtitle-matrix/findings/matrix-fixture.sh \
+            "$RUNNER_TEMP/matrix-media/MatrixTest.mkv"
+      - name: Boot the server on a fresh data directory
+        working-directory: software/jellyfin/main
+        run: |
+          dotnet run --project Jellyfin.Server -c Release --no-build -- \
+            --nowebclient --ffmpeg /usr/bin/ffmpeg \
+            --datadir "$RUNNER_TEMP/jf-data" \
+            --configdir "$RUNNER_TEMP/jf-config" \
+            --cachedir "$RUNNER_TEMP/jf-cache" \
+            --logdir "$RUNNER_TEMP/jf-log" &
+          echo $! > "$RUNNER_TEMP/server.pid"
+      - name: The integration test (the matrix contract over HTTP)
+        env:
+          CONVERTER: ${{ github.workspace }}/software/FFmpeg/main/ffmpeg
+          MATRIX_MEDIA_DIR: ${{ runner.temp }}/matrix-media
+        run: |
+          # the IT waits for the server itself
+          plan/0003-full-subtitle-matrix/findings/proof-matrix.sh
+      - name: Stop the server
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/server.pid" ] && kill "$(cat "$RUNNER_TEMP/server.pid")" 2>/dev/null || true

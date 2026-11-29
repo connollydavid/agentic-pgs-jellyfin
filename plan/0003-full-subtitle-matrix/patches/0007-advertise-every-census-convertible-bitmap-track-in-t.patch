@@ -1,0 +1,54 @@
+From 7be423bf7de5f4e51e9888594873ebaaa6a8d6e9 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Sun, 29 Nov 2026 14:50:57 +0000
+Subject: [PATCH 7/7] advertise every census-convertible bitmap track in the
+ master playlist
+
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs           |  2 +-
+ .../Helpers/DynamicHlsHelperTests.cs               | 14 ++++++++++----
+ 2 files changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index fe2d653558..f9c0e40d17 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -692,7 +692,7 @@ public class DynamicHlsHelper
+     internal static bool ShouldIncludeSubtitleRendition(MediaStream stream, bool allowImageSubtitleConversion)
+     {
+         return stream.IsTextSubtitleStream
+-            || (allowImageSubtitleConversion && stream.IsPgsSubtitleStream);
++            || (allowImageSubtitleConversion && stream.IsConvertibleBitmapSubtitleStream);
+     }
+ 
+     internal static bool ShouldAdvertiseSubtitleGroup(int subtitleStreamCount, SubtitleDeliveryMethod deliveryMethod, bool enableSubtitlesInManifest, bool hasConvertibleBitmapTrack)
+diff --git a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+index ed84c81bfe..134552aca5 100644
+--- a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
++++ b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+@@ -33,12 +33,18 @@ namespace Jellyfin.Api.Tests.Helpers
+         // Bitmap streams are not advertised without the conversion policy
+         [InlineData("pgssub", false, false)]
+         [InlineData("sup", false, false)]
+-        // With the conversion policy, convertible bitmap streams are advertised
++        [InlineData("dvbsub", false, false)]
++        [InlineData("dvdsub", false, false)]
++        // With the conversion policy, the census's bitmap-convertible set is advertised
+         [InlineData("pgssub", true, true)]
+         [InlineData("sup", true, true)]
+-        // VobSub is not in the converter's proven scope
+-        [InlineData("dvdsub", true, false)]
+-        public static void ShouldIncludeSubtitleRendition_MatchesTextOrConvertiblePgs(string codec, bool allowImageSubtitleConversion, bool expected)
++        [InlineData("dvbsub", true, true)]
++        [InlineData("dvdsub", true, true)]
++        // VobSub (.idx/.sub files) is the DVD bitmap codec family the fork proved
++        [InlineData("vobsub", true, true)]
++        // xsub is the census's not-convertible row: burn-in fallback, never advertised
++        [InlineData("xsub", true, false)]
++        public static void ShouldIncludeSubtitleRendition_MatchesTextOrConvertibleBitmap(string codec, bool allowImageSubtitleConversion, bool expected)
+         {
+             var stream = new MediaStream { Codec = codec, Type = MediaStreamType.Subtitle };
+ 
+-- 
+2.54.0 (Apple Git-157)
+
