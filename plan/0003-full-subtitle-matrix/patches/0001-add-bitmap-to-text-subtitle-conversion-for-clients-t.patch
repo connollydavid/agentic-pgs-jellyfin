@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sat, 28 Nov 2026 20:02:45 +0000
-Subject: [PATCH 01/12] add bitmap-to-text subtitle conversion for clients that
+Subject: [PATCH 01/13] add bitmap-to-text subtitle conversion for clients that
  accept text
 
 ---

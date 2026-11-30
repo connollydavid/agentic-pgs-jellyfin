@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
 Date: Sun, 29 Nov 2026 14:50:57 +0000
-Subject: [PATCH 07/12] advertise every census-convertible bitmap track in the
+Subject: [PATCH 07/13] advertise every census-convertible bitmap track in the
  master playlist
 
 ---

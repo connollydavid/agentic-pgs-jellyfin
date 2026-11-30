@@ -1,0 +1,310 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Connolly <dconnolly@MacBookAir.d07yx58.net>
+Date: Mon, 30 Nov 2026 13:47:36 +0000
+Subject: [PATCH 13/13] label the renditions at TV scale: language first, one
+ type word, codec only on collision
+
+The picker renders the manifest's NAME strings, and the current ones
+are engineering output: codec identifiers, the census's class
+vocabulary, the stock Default suffix, a malformed language tag shown
+raw, and the codec acronym ASS on a household screen. The label is now
+the language (the probe-resolved name, the raw tag through the culture
+table, or omitted when the tag is not a language) plus one type word
+naming the machine step that produced the row: converted for styled
+and TTML text, transcribed for OCR'd bitmaps, nothing for plain text
+and nothing when the converter is unconfigured. Colliding rows take
+the discriminator inside the parentheses, the one case where the
+jargon is load-bearing: the codec first, then the author's own track
+title when the probe normalizes two codecs to one (ssa probes as
+ass), then the stream index. Decision recorded as call/0005.
+---
+ Jellyfin.Api/Helpers/DynamicHlsHelper.cs      | 192 ++++++++++++++++--
+ .../Helpers/DynamicHlsHelperTests.cs          |  58 ++++++
+ 2 files changed, 238 insertions(+), 12 deletions(-)
+
+diff --git a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+index aef1737cf9..8b6a1db6b3 100644
+--- a/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
++++ b/Jellyfin.Api/Helpers/DynamicHlsHelper.cs
+@@ -22,6 +22,7 @@ using MediaBrowser.Controller.Streaming;
+ using MediaBrowser.Controller.Trickplay;
+ using MediaBrowser.Model.Dlna;
+ using MediaBrowser.Model.Entities;
++using MediaBrowser.Model.Extensions;
+ using MediaBrowser.Model.Net;
+ using Microsoft.AspNetCore.Http;
+ using Microsoft.AspNetCore.Mvc;
+@@ -689,6 +690,175 @@ public class DynamicHlsHelper
+         return state.VideoRequest?.VideoBitRate.HasValue ?? false;
+     }
+ 
++    /// <summary>
++    /// Builds a rendition's picker label at TV scale: the language first,
++    /// one type word in parentheses second, nothing else. The type word
++    /// names the machine step that produced the row, so a misbehaving row
++    /// names the step to blame.
++    /// </summary>
++    /// <param name="stream">The subtitle stream the rendition serves.</param>
++    /// <param name="allowImageSubtitleConversion">Whether the subtitle converter is configured.</param>
++    /// <returns>The picker label.</returns>
++    internal static string BaseRenditionName(MediaStream stream, bool allowImageSubtitleConversion)
++    {
++        var typeWord = RenditionTypeWord(stream, allowImageSubtitleConversion);
++        var language = LanguageLabel(stream);
++
++        if (language is null && typeWord is null)
++        {
++            return "Subtitles";
++        }
++
++        if (typeWord is null)
++        {
++            return language!;
++        }
++
++        if (language is null)
++        {
++            return "Subtitles (" + typeWord + ")";
++        }
++
++        return language + " (" + typeWord + ")";
++    }
++
++    /// <summary>
++    /// Builds the rendition labels for a group: the TV-scale base name
++    /// per stream, then colliding rows disambiguated by codec, then by
++    /// the author's own track title when the probe normalizes two codecs
++    /// to one (ssa probes as ass), then by the stream index.
++    /// </summary>
++    /// <param name="streams">The group's subtitle streams.</param>
++    /// <param name="allowImageSubtitleConversion">Whether the subtitle converter is configured.</param>
++    /// <returns>The label per stream.</returns>
++    internal static Dictionary<MediaStream, string> ResolveRenditionNames(IList<MediaStream> streams, bool allowImageSubtitleConversion)
++    {
++        var names = streams.ToDictionary(stream => stream, stream => BaseRenditionName(stream, allowImageSubtitleConversion));
++
++        foreach (var collision in names.GroupBy(pair => pair.Value).Where(group => group.Count() > 1))
++        {
++            var group = collision.Select(pair => pair.Key).ToList();
++
++            foreach (var stream in group)
++            {
++                names[stream] = DisambiguateRenditionName(names[stream], DisambiguationSuffix(group, stream));
++            }
++        }
++
++        return names;
++    }
++
++    /// <summary>
++    /// The collision discriminator for one stream within its colliding
++    /// group: the codec, then the author's own track title when the
++    /// probe normalizes two codecs to one, then the stream index.
++    /// </summary>
++    /// <param name="group">The colliding group.</param>
++    /// <param name="stream">The stream to name.</param>
++    /// <returns>The suffix.</returns>
++    internal static string DisambiguationSuffix(IList<MediaStream> group, MediaStream stream)
++    {
++        var codec = string.IsNullOrWhiteSpace(stream.Codec) ? "track" : stream.Codec.ToUpperInvariant();
++
++        if (group.Count(other => string.Equals(other.Codec, stream.Codec, StringComparison.OrdinalIgnoreCase)) > 1)
++        {
++            var title = stream.Title;
++
++            if (!string.IsNullOrWhiteSpace(title)
++                && group.Count(other => string.Equals(other.Title, title, StringComparison.OrdinalIgnoreCase)) == 1)
++            {
++                return title;
++            }
++
++            return stream.Index.ToString(CultureInfo.InvariantCulture);
++        }
++
++        return codec;
++    }
++
++    /// <summary>
++    /// Differentiates colliding rows by appending the suffix, the one case
++    /// where the jargon is load-bearing: the viewer cannot act on it, but
++    /// nothing else tells the rows apart.
++    /// </summary>
++    /// <param name="baseName">The colliding base label.</param>
++    /// <param name="suffix">The discriminator.</param>
++    /// <returns>The disambiguated label.</returns>
++    internal static string DisambiguateRenditionName(string baseName, string suffix)
++    {
++        return baseName[^1] == ')'
++            ? $"{baseName[..^1]}, {suffix})"
++            : $"{baseName} ({suffix})";
++    }
++
++    private static string? RenditionTypeWord(MediaStream stream, bool allowImageSubtitleConversion)
++    {
++        // Without the converter configured the rendition serves the
++        // stream's own pipeline, so the type word would be a lie.
++        if (!allowImageSubtitleConversion)
++        {
++            return null;
++        }
++
++        if (stream.IsConvertibleBitmapSubtitleStream)
++        {
++            return "transcribed";
++        }
++
++        if (stream.Codec is "ass" or "ssa" or "ttml")
++        {
++            return "converted";
++        }
++
++        return null;
++    }
++
++    private static string? LanguageLabel(MediaStream stream)
++    {
++        var raw = stream.Language;
++
++        if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, "und", StringComparison.OrdinalIgnoreCase))
++        {
++            return null;
++        }
++
++        // Prefer the probe-resolved language name. A tag outside the
++        // language-tag alphabet (the fixture's "de-xx;02") is omitted
++        // rather than shown raw.
++        if (!string.IsNullOrWhiteSpace(stream.LocalizedLanguage) && IsSaneLanguageLabel(stream.LocalizedLanguage))
++        {
++            return StringHelper.FirstToUpper(stream.LocalizedLanguage);
++        }
++
++        return IsSaneLanguageLabel(raw) ? ResolveLanguageName(raw) : null;
++    }
++
++    private static string ResolveLanguageName(string tag)
++    {
++        var primary = tag.Split('-')[0];
++
++        try
++        {
++            return CultureInfo.GetCultureInfo(primary).NativeName;
++        }
++        catch (CultureNotFoundException)
++        {
++        }
++
++        // A three-letter ISO 639-2 code ("eng") resolves through the
++        // culture table's three-letter names.
++        var match = CultureInfo
++            .GetCultures(CultureTypes.AllCultures)
++            .FirstOrDefault(culture => string.Equals(culture.ThreeLetterISOLanguageName, primary, StringComparison.OrdinalIgnoreCase));
++
++        return match is null ? StringHelper.FirstToUpper(tag) : StringHelper.FirstToUpper(match.NativeName);
++    }
++
++    private static bool IsSaneLanguageLabel(string label)
++    {
++        return label.All(c => char.IsLetter(c) || c is '-' or '_');
++    }
++
+     internal static bool ShouldIncludeSubtitleRendition(MediaStream stream, bool allowImageSubtitleConversion)
+     {
+         return stream.IsTextSubtitleStream
+@@ -717,19 +887,17 @@ public class DynamicHlsHelper
+         var selectedIndex = state.SubtitleStream is null || state.SubtitleDeliveryMethod != SubtitleDeliveryMethod.Hls ? (int?)null : state.SubtitleStream.Index;
+         const string Format = "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"{0}\",DEFAULT={1},FORCED={2},AUTOSELECT=YES,URI=\"{3}\",LANGUAGE=\"{4}\"";
+ 
+-        foreach (var stream in subtitles)
+-        {
+-            var name = stream.DisplayTitle;
++        // The picker labels are TV-scale: the language first (the viewer's
++        // actual choice), one type word in parentheses second, codec
++        // strings only where rows would otherwise collide (the one case
++        // where the jargon is load-bearing). See the recorded policy,
++        // call/0005.
++        var streamList = subtitles as IList<MediaStream> ?? subtitles.ToList();
++        var names = ResolveRenditionNames(streamList, allowImageSubtitleConversion);
+ 
+-            // The converted styled tracks are annotated: the rendition's VTT
+-            // carries the fork's alignment settings, not the author's exact
+-            // styling, so the picker says which form it serves. Without the
+-            // converter configured the rendition serves the stream's own
+-            // styling pipeline, so the annotation would be a lie.
+-            if (allowImageSubtitleConversion && stream.Codec is "ass" or "ssa" or "ttml")
+-            {
+-                name += " (converted)";
+-            }
++        foreach (var stream in streamList)
++        {
++            var name = names[stream];
+ 
+             var isDefault = selectedIndex.HasValue && selectedIndex.Value == stream.Index;
+             var isForced = stream.IsForced;
+diff --git a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+index f616ad72d0..52d9573fd3 100644
+--- a/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
++++ b/tests/Jellyfin.Api.Tests/Helpers/DynamicHlsHelperTests.cs
+@@ -68,5 +68,63 @@ namespace Jellyfin.Api.Tests.Helpers
+         {
+             Assert.Equal(expected, DynamicHlsHelper.ShouldAdvertiseSubtitleGroup(subtitleStreamCount, deliveryMethod, enableSubtitlesInManifest, hasConvertibleBitmapTrack));
+         }
++
++        [Theory]
++        // Plain text: language only, no type word, the common case looks
++        // like Apple's own rows.
++        [InlineData("eng", null, false, "English")]
++        // Converted styled text and transcribed bitmap text carry their
++        // machine step, so a misbehaving row names the step to blame.
++        [InlineData("eng", "ass", true, "English (converted)")]
++        [InlineData("eng", "ttml", true, "English (converted)")]
++        [InlineData("eng", "PGSSUB", true, "English (transcribed)")]
++        // The probe-resolved language name wins over the raw tag.
++        [InlineData("eng", null, true, "English")]
++        // A tag outside the language alphabet is omitted, never shown raw.
++        [InlineData("de-xx;02", "xsub", true, "Subtitles (transcribed)")]
++        public static void BaseRenditionName_MatchesTheTvScaleScheme(string? language, string? codec, bool allowConversion, string expected)
++        {
++            var stream = new MediaStream { Language = language, Codec = codec, Type = MediaStreamType.Subtitle };
++
++            Assert.Equal(expected, DynamicHlsHelper.BaseRenditionName(stream, allowConversion));
++        }
++
++        [Theory]
++        // The common case: nothing to tell apart, no jargon.
++        [InlineData("English", "SUBRIP", "English (SUBRIP)")]
++        // A base that already carries a type word takes the suffix inside
++        // the parentheses, so the annotation survives the collision.
++        [InlineData("English (converted)", "SSA styled text", "English (converted, SSA styled text)")]
++        public static void DisambiguateRenditionName_KeepsTheTypeWord(string baseName, string suffix, string expected)
++        {
++            Assert.Equal(expected, DynamicHlsHelper.DisambiguateRenditionName(baseName, suffix));
++        }
++
++        [Fact]
++        public static void ResolveRenditionNames_DistinguishesRowsTheProbeNormalizesToOneCodec()
++        {
++            // The probe reports both ass and ssa as codec "ass", so the
++            // codec tiebreaker fails; the author's own track titles
++            // disambiguate, the honest next discriminator.
++            var ass = new MediaStream { Language = "eng", Codec = "ass", Title = "ASS styled text", Index = 1, Type = MediaStreamType.Subtitle };
++            var ssa = new MediaStream { Language = "eng", Codec = "ass", Title = "SSA styled text", Index = 2, Type = MediaStreamType.Subtitle };
++
++            var names = DynamicHlsHelper.ResolveRenditionNames([ass, ssa], allowImageSubtitleConversion: true);
++
++            Assert.Equal("English (converted, ASS styled text)", names[ass]);
++            Assert.Equal("English (converted, SSA styled text)", names[ssa]);
++        }
++
++        [Fact]
++        public static void ResolveRenditionNames_UsesTheCodecWhenItTellsRowsApart()
++        {
++            var srt = new MediaStream { Language = "eng", Codec = "subrip", Index = 0, Type = MediaStreamType.Subtitle };
++            var webvtt = new MediaStream { Language = "eng", Codec = "webvtt", Index = 1, Type = MediaStreamType.Subtitle };
++
++            var names = DynamicHlsHelper.ResolveRenditionNames([srt, webvtt], allowImageSubtitleConversion: true);
++
++            Assert.Equal("English (SUBRIP)", names[srt]);
++            Assert.Equal("English (WEBVTT)", names[webvtt]);
++        }
+     }
+ }

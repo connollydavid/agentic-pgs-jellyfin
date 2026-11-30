@@ -114,15 +114,14 @@ TURL=$(echo "$PB" | jq -r '.MediaSources[0].TranscodingUrl // empty')
 M3U8=$(api GET "$TURL")
 RENDITIONS=$(printf '%s' "$M3U8" | grep -c 'TYPE=SUBTITLES')
 expect "every subtitle rendition advertised (the full matrix)" "7" "$RENDITIONS"
-expect "the PGS rendition is named" "PGS bitmap track" "$M3U8"
-expect "the DVB rendition is named" "DVB bitmap track" "$M3U8"
-expect "the DVD rendition is named" "DVD bitmap track" "$M3U8"
-expect "the SRT rendition is named" "SRT text track" "$M3U8"
-expect "the styled tracks are annotated as converted" "(converted)" "$M3U8"
+expect "the plain rows disambiguate by codec (the one load-bearing case)" "English (SUBRIP)" "$M3U8"
+expect "the transcribed rows name their step" "English (transcribed, PGSSUB)" "$M3U8"
+expect "the converted rows name their step" "English (converted, ASS styled text)" "$M3U8"
+expect "the probe-normalized rows disambiguate by their own title" "English (converted, SSA styled text)" "$M3U8"
 
 note "proof 3: a converted bitmap rendition serves VTT with the fixture's words"
 TDIR="${TURL%%\?*}"; TDIR="${TDIR%/*}"
-for NAME_IDX in "DVB bitmap track:3" "DVD bitmap track:4"; do
+for NAME_IDX in "DVBSUB:3" "DVDSUB:4"; do
     NAME=${NAME_IDX%%:*}; IDX=${NAME_IDX##*:}
     REND_URI=$(printf '%s' "$M3U8" | grep "$NAME" | head -1 | sed 's/.*URI="\([^"]*\)".*/\1/')
     REND_PATH=${REND_URI#/}

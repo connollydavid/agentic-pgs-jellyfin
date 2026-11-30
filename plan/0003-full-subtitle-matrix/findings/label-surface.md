@@ -29,8 +29,11 @@ fits it. Companion to the renderer gate and the two-forms policy.
 
 Language first (the viewer's actual choice), one type word in
 parentheses second, codec strings never, except the collision rule:
-when two rows would render identically, append the codec
-(`English (SUBRIP)`), the one case where the jargon is load-bearing.
+when two rows would render identically, append the codec *inside* the
+parentheses (`English (converted, ASS)`), so the type word survives
+the collision; the one case where the jargon is load-bearing. The
+decision is recorded as
+[call/0005](../../call/0005-tv-scale-rendition-labels.md).
 
 The honest limit, recorded so nobody rediscovers it: the picker cannot
 offer the burn-in form as a second row. SwiftFin selects client-side
