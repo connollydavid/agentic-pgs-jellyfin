@@ -80,3 +80,37 @@ WRONG text attached (link 1's language fallback), or (iii) video plays
 with no text (link 1's silent skip). Then open the AVPlayer overlay
 picker for the same track and note whether the rendition attaches and
 renders there.
+
+## The harness round (2026-11-30, this Mac)
+
+`findings/avharness.swift` executes the client's exact sequence
+against the live server: AVPlayerItem on the master URL, play,
+readyToPlay, then SwiftFin's `prepare` verbatim
+(`loadMediaSelectionGroup(.audible/.legible)`) and its
+`selectionOption` matching verbatim, with the device's stream indexes
+and languages.
+
+Results:
+
+- **Our manifest, ASS-selected**: the item reaches readyToPlay in 1s
+  and plays; `loadMediaSelectionGroup(.legible)` returns **nil** at
+  readyToPlay and still nil after 5 seconds of playback, while the
+  audible group loads (1 option). Every stream maps to NONE - the
+  exact input that makes SwiftFin declare every Hls track "rebuild
+  required" and route its own-menu switches through the recreation.
+- **Apple's canonical bipbop 16x9 stream** (three subtitle renditions,
+  DEFAULT=YES): **the same nil legible group**, audible group loads.
+  The manifest is exonerated: in the client's eyes our playlist is
+  indistinguishable from Apple's own; the nil group is this
+  platform's behaviour, and on tvOS the group does load (the plan/0002
+  device proof rendered renditions through the same URI shape).
+
+What the harness pins down mechanically: SwiftFin's prepare-time
+legible-group load is the single point of failure for the whole
+subtitle attach path, and the recreation's `player.pause()` plus
+no `play()` until prepare completes means a wedged prepare fetches
+nothing at all - the ASS attempt's exact signature (correct URL built,
+master playlist never requested, video never started). What remains
+device-only: why the recreated item's group load wedged or served nil
+on the Apple TV, which the on-device test above answers.
+

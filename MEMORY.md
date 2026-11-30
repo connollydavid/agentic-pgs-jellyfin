@@ -576,3 +576,17 @@
   (no code), burn-in for SwiftFin (policy change, the operator's
   call), or the upstream fix. Source read at the 1.7.1 tag
   (e1f78c65); the contract doc now carries the read.
+- 2026-11-30 — The Mac harness (findings/avharness.swift) executes
+  SwiftFin's prepare/selectionOption verbatim against the live server.
+  It reproduces the client-critical input mechanically: the HLS
+  legible group returns nil at readyToPlay and after 5s of playback,
+  while the audible group loads - and Apple's canonical bipbop stream
+  with three subtitle renditions returns the same nil, exonerating our
+  manifest (the nil is this platform's behaviour; tvOS loads the
+  group, the device proof rendered renditions through the same URI
+  shape). The class is now fully mapped: the server's chain is proven
+  correct end to end, and the failure lives in SwiftFin's
+  prepare-time group load and its recreation path. The remaining
+  question is device-only: why the recreated item's group load wedged
+  on the Apple TV. Options for closure stand in the RCA: overlay
+  picker guidance, the burn-in policy change, or the upstream filing.
