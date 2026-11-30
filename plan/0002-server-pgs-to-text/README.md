@@ -193,20 +193,20 @@ The findings folder answers these as they close; each is tied to a task.
 ### Widen negotiation for convertible bitmap streams {#widen-negotiation-for-convertible-bitmap-streams}
 
 - depends: #record-the-integration-decisions
-- verify: dotnet test tests/Jellyfin.Model.Tests --filter StreamBuilder
+- verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests --filter StreamBuilder
 - inputs: plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
 
 ### Add the OCR conversion service {#add-the-ocr-conversion-service}
 
 - depends: #record-the-integration-decisions
-- verify: dotnet test tests/Jellyfin.MediaEncoding.Tests --filter SubtitleEncoder
+- verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.MediaEncoding.Tests --filter SubtitleEncoder
 - inputs: plan/0002-server-pgs-to-text/findings/converter-contract.md
 
 ### Advertise converted tracks {#advertise-converted-tracks}
 
 - depends: #widen-negotiation-for-convertible-bitmap-streams
 - depends: #add-the-ocr-conversion-service
-- verify: dotnet test tests/Jellyfin.Api.Tests --filter DynamicHls
+- verify: dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Api.Tests --filter DynamicHls
 - inputs: plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
 
 ### Prove it on an Apple TV {#prove-it-on-an-apple-tv}
