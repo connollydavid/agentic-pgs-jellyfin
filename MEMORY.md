@@ -532,3 +532,17 @@
   subtitle options in AVPlayerItem media selection. Renderer-level
   checker saved at findings/avtextcheck.swift. IT 36/36; suites model
   814 / encoding 117 / api 200.
+- 2026-11-30 — The readiness audit for the device re-test fixed the CI
+  lanes red since the review commits. The fixture generator still
+  emitted four tracks, so CI's regenerated fixture failed the
+  seven-track assertions that passed locally against the hand-made
+  copy; it now generates the full matrix and the IT passes 32/32
+  against its output (the earlier "36" was a miscount). Three em-dash
+  decorations in the authored findings re-opened the verify receipt's
+  prose recheck; reworded. The plan/0002 mechanical verifies were
+  recorded worktree-relative, which the gate's root-context
+  re-derivation could never run; re-recorded at the host root, all
+  receipts re-derived with dotnet on PATH (a re-derive without the
+  export fails silently as exit-code noise). Both host lanes green at
+  the current revision. The ci hazards stand at seven, all the
+  upstream jellyfin infra lanes in the host-lifecycle#50 class.
