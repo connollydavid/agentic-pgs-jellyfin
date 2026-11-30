@@ -26,7 +26,7 @@ seconds late, never overlapping the next cue.
 
 **MatrixTTML.mp4** (60s), one embedded TTML track. The renderer gate
 applies: with the TTML track selected the server refuses the direct play
-(AVPlayer renders nothing for embedded text — measured on this Mac with
+(AVPlayer renders nothing for embedded text; measured on this Mac with
 `avtextcheck.swift`, zero subtitle options in the item's media
 selection) and transcodes with the converted VTT rendition instead. The
 picker lists the TTML track as `(converted)`; selecting it must show
@@ -59,7 +59,7 @@ must show clean text.
    the picker's legibility (a track missing from the list is a finding).
 7. For the label surface: note what each picker row literally shows on
    the TV (a photo of the picker is fine). This Mac cannot observe the
-   OS's own synthesis — whether tvOS appends anything from the
+   OS's own synthesis: whether tvOS appends anything from the
    `LANGUAGE` attribute alongside our `NAME` is exactly what this step
    attests (see findings/label-surface.md).
 

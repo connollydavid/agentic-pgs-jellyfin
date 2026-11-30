@@ -1,7 +1,8 @@
 #!/bin/sh
 # Generate the matrix fixture: a 60-second MKV carrying one track per
-# subtitle class (plan/0003's census): subrip (native text), PGSSUB /
-# DVBSUB / DVDSUB (bitmap-convertible), 18 cues at exact timings.
+# subtitle class (plan/0003's census): subrip (native text), ass / ssa
+# (styled text), webvtt (native text), PGSSUB / DVBSUB / DVDSUB
+# (bitmap-convertible), 18 cues at exact timings.
 #
 #   usage: matrix-fixture.sh <output.mkv>
 #
@@ -49,6 +50,14 @@ for fmt in pgssub dvbsub dvdsub; do
         "$workdir/sub-$fmt.mkv"
 done
 
+# The styled-text intermediates: ass and ssa re-encoded from the same
+# srt, and the webvtt passthrough. Text-to-text, either ffmpeg can.
+for fmt in ass ssa webvtt; do
+    "$FFMPEG_MAIN" -y -hide_banner -loglevel error \
+        -i "$workdir/source.srt" -c:s "$fmt" \
+        "$workdir/sub-$fmt.mkv"
+done
+
 # The 60-second video: a test pattern (burn-in would visibly bake text
 # into the pattern) and silent stereo audio.
 "$FFMPEG_MAIN" -y -hide_banner -loglevel error \
@@ -57,16 +66,20 @@ done
     -t 60 -c:v libx264 -pix_fmt yuv420p -profile:v main -preset medium -crf 20 \
     -c:a aac -b:a 128k "$workdir/video.mp4"
 
-# The mux: video, audio, then four subtitle tracks in picker order.
+# The mux: video, audio, then seven subtitle tracks in picker order.
 "$FFMPEG_MAIN" -y -hide_banner -loglevel error \
     -i "$workdir/video.mp4" -i "$workdir/source.srt" \
+    -i "$workdir/sub-ass.mkv" -i "$workdir/sub-ssa.mkv" -i "$workdir/sub-webvtt.mkv" \
     -i "$workdir/sub-pgssub.mkv" -i "$workdir/sub-dvbsub.mkv" -i "$workdir/sub-dvdsub.mkv" \
-    -map 0:v -map 0:a -map 1:0 -map 2:0 -map 3:0 -map 4:0 \
+    -map 0:v -map 0:a -map 1:0 -map 2:0 -map 3:0 -map 4:0 -map 5:0 -map 6:0 -map 7:0 \
     -c:v copy -c:a copy -c:s copy \
     -metadata:s:s:0 language=eng -metadata:s:s:0 title="SRT text track" \
-    -metadata:s:s:1 language=eng -metadata:s:s:1 title="PGS bitmap track" \
-    -metadata:s:s:2 language=eng -metadata:s:s:2 title="DVB bitmap track" \
-    -metadata:s:s:3 language=eng -metadata:s:s:3 title="DVD bitmap track" \
+    -metadata:s:s:1 language=eng -metadata:s:s:1 title="ASS styled text" \
+    -metadata:s:s:2 language=eng -metadata:s:s:2 title="SSA styled text" \
+    -metadata:s:s:3 language=eng -metadata:s:s:3 title="WebVTT text" \
+    -metadata:s:s:4 language=eng -metadata:s:s:4 title="PGS bitmap track" \
+    -metadata:s:s:5 language=eng -metadata:s:s:5 title="DVB bitmap track" \
+    -metadata:s:s:6 language=eng -metadata:s:s:6 title="DVD bitmap track" \
     "$OUT"
 
 echo "fixture written: $OUT"

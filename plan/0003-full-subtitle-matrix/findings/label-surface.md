@@ -28,7 +28,7 @@ fits it. Companion to the renderer gate and the two-forms policy.
 | unusable language tag | `Subtitles (transcribed)` |
 
 Language first (the viewer's actual choice), one type word in
-parentheses second, codec strings never — except the collision rule:
+parentheses second, codec strings never, except the collision rule:
 when two rows would render identically, append the codec
 (`English (SUBRIP)`), the one case where the jargon is load-bearing.
 
