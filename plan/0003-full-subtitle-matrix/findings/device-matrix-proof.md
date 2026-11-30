@@ -57,6 +57,11 @@ must show clean text.
 6. The negative control is the SRT track's *pass-through* behaviour
    (text served untouched by the converter) plus any track that fails
    the picker's legibility (a track missing from the list is a finding).
+7. For the label surface: note what each picker row literally shows on
+   the TV (a photo of the picker is fine). This Mac cannot observe the
+   OS's own synthesis — whether tvOS appends anything from the
+   `LANGUAGE` attribute alongside our `NAME` is exactly what this step
+   attests (see findings/label-surface.md).
 
 ## The attestation
 
