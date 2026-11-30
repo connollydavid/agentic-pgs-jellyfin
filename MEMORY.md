@@ -546,3 +546,18 @@
   export fails silently as exit-code noise). Both host lanes green at
   the current revision. The ci hazards stand at seven, all the
   upstream jellyfin infra lanes in the host-lifecycle#50 class.
+- 2026-11-30 — The TV-scale label policy is implemented and recorded
+  (call/0005). The rendition picker now shows the language first with
+  one type word naming the machine step: English (converted) for
+  styled and TTML text, English (transcribed) for OCR'd bitmaps,
+  nothing for plain text and nothing when the converter is
+  unconfigured. Colliding rows take the discriminator inside the
+  parentheses: the codec first, then the author's own track title when
+  the probe normalizes two codecs to one (ssa probes as ass, found
+  live when two rows rendered identically), then the stream index.
+  Language resolution prefers the probe's localized name, falls back
+  through the culture table's three-letter names, and omits tags
+  outside the language alphabet (the de-xx;02 leak). IT 31/31, suites
+  green, both CI lanes green at HEAD. Caveat two stands: upstream
+  host-lifecycle#50 is still open, the seven schedule-only hazards
+  stay owed, the OWED row covers them.
