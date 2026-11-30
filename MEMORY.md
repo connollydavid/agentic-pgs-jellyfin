@@ -561,3 +561,18 @@
   green, both CI lanes green at HEAD. Caveat two stands: upstream
   host-lifecycle#50 is still open, the seven schedule-only hazards
   stay owed, the OWED row covers them.
+- 2026-11-30 — The device failure round 2 rooted: SwiftFin's own-menu
+  track switch is a full player recreation, and its AVMediaPlayer
+  attaches subtitles positionally against the HLS legible group with a
+  language fallback that mis-attaches same-language tracks; a failed
+  or wedged legible-group load is swallowed (try?) or wedges prepare
+  forever, and a wedged prepare never calls play, so AVPlayer fetches
+  nothing (the ASS attempt: correct URL built, master playlist never
+  fetched, video never started). The server's chain was excluded by
+  live probes: gate, renditions, segmentation all 200 on the failing
+  server. The class is the never-burn-in policy routing every switch
+  through this fragile recreation path; upstream behaviour (burn-in on
+  switch) played. Options recorded in the RCA: overlay-picker guidance
+  (no code), burn-in for SwiftFin (policy change, the operator's
+  call), or the upstream fix. Source read at the 1.7.1 tag
+  (e1f78c65); the contract doc now carries the read.
