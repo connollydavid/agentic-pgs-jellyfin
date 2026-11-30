@@ -1178,3 +1178,84 @@
     evidence = re-derived 2026-11-30
     tool = host-lifecycle@0.64.1
     recorded = 2026-11-30
+
+[receipt "plan/0002#build-the-fork-and-prove-the-round-trip"]
+    disposition = done
+    verify = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    inputs = plan/0002-server-pgs-to-text/findings/spike-roundtrip.sh
+    digest = a86dc8d3cab15ac677c3a3d356392f297b1daba6
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0002#widen-negotiation-for-convertible-bitmap-streams"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests --filter StreamBuilder
+    inputs = plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
+    digest = 889aa9695a343c2d31329e213ea57055470890ca
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0002#add-the-ocr-conversion-service"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.MediaEncoding.Tests --filter SubtitleEncoder
+    inputs = plan/0002-server-pgs-to-text/findings/converter-contract.md
+    digest = 8fa9fe839c66720b11fa45445860833d29b8a048
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0002#advertise-converted-tracks"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Api.Tests --filter DynamicHls
+    inputs = plan/0002-server-pgs-to-text/findings/jellyfin-negotiation-map.md
+    digest = 889aa9695a343c2d31329e213ea57055470890ca
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0003#census-the-subtitle-codec-matrix"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/codec-census.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/codec-census.md
+    digest = 482dddf1a43d81851e79cb1b7026375ab550f6de
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0003#prove-fork-round-trips-per-format"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/matrix-roundtrips.sh
+    digest = 329ad567f4760c1d64c55fb5834bd9bcc5df48a1
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0003#implement-the-client-detection"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter ClientTextCapability
+    inputs = plan/0003-full-subtitle-matrix/patches/0005-resolve-client-text-capability-from-evidence-in-trus.patch
+    digest = 9167109a623a28fc6e99640bc268e0be02916afc
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0003#negotiate-the-full-matrix"]
+    disposition = done
+    verify = dotnet test software/jellyfin/pgs-to-text/tests/Jellyfin.Model.Tests/Jellyfin.Model.Tests.csproj --filter SubtitleMatrix
+    inputs = plan/0003-full-subtitle-matrix/patches/0006-negotiate-the-full-subtitle-matrix-across-the-census.patch
+    digest = 3dc91a6e1e8c87036c91bd7fad19dfa5b05515b7
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
+
+[receipt "plan/0003#make-the-vtt-output-faithful"]
+    disposition = done
+    verify = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    inputs = plan/0003-full-subtitle-matrix/findings/vtt-golden.sh
+    digest = 5fb6a211f3b04e6aacfd1c9777c300160e59596e
+    evidence = re-derived 2026-11-30
+    tool = host-lifecycle@0.64.1
+    recorded = 2026-11-30
